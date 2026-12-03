@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#5e3a20">
+<title>מזהה אקורדים · שוטי הנבואה</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%235e3a20'/%3E%3Cg stroke='%23e9dcc3' stroke-width='2'%3E%3Cpath d='M18 12v40M26 12v40M34 12v40M42 12v40M50 12v40M14 22h40M14 32h40M14 42h40'/%3E%3C/g%3E%3Ccircle cx='26' cy='27' r='4' fill='%23c9a24a'/%3E%3Ccircle cx='42' cy='37' r='4' fill='%23c9a24a'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@500;700;900&family=Heebo:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: חם ומדויק, כמו מחברת אקורדים ישנה שמונחת על מדף עץ.
+IDEA: חפץ מהארון של שוטי הנבואה: לוח עץ עם שם האקורד הגדול ושורת אקורדים כמו בפנקס נגינה.
+PICTURE: האקורד הנוכחי באותיות ענק, ומתחתיו רצועת האקורדים שהיו לפניו.
+COLOUR and TYPE: עץ אגוז כהה, שמנת ופליז. Frank Ruhl Libre לכותרות ולאקורד, Heebo לטקסט.
+LAYOUT: כותרת קצרה, ואחריה שלושה לוחות במסגרת עץ: האזנה חיה, ניתוח קובץ, וחיפוש ברשת.
+*/
+:root{color-scheme:light dark;
+--bg:light-dark(#efe4d2,#1c120c);
+--ink:light-dark(#2b1a10,#f1e6d4);
+--mute:light-dark(#7a5f49,#b59d84);
+--wood:light-dark(#8a5a36,#5a3820);
+--woodL:light-dark(#a8724a,#734a2c);
+--woodD:light-dark(#5e3a20,#3a2414);
+--back:light-dark(#d9c6aa,#2a1b12);
+--brass:#c9a24a;--card:light-dark(#fbf5ea,#2f2017)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Heebo,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,4vw,48px) max(5vw,14px) 40px;max-width:720px;margin:0 auto}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+h1{font:900 clamp(34px,7vw,48px)/1.05 "Frank Ruhl Libre",serif;margin:0}
+.back{color:var(--mute);font-size:15px;text-decoration:none;border-bottom:1px solid var(--brass);padding:10px 0}
+.back:focus-visible{outline:3px solid var(--brass);outline-offset:3px}
+.sub{color:var(--mute);margin:4px 0 0}
+.cab{margin-top:20px;background:var(--back);border:12px solid var(--wood);border-radius:6px;
+box-shadow:inset 0 0 0 2px var(--woodD),inset 0 18px 30px rgba(0,0,0,.18),0 18px 40px rgba(0,0,0,.25)}
+.panel{background:var(--card);margin:16px;border:1px solid var(--brass);border-radius:8px;padding:16px clamp(12px,4vw,24px) 20px}
+.ledge{height:16px;margin:0 0 2px;background:linear-gradient(var(--woodL),var(--wood) 40%,var(--woodD));box-shadow:0 6px 10px rgba(0,0,0,.25)}
+h2{font:700 22px/1.2 "Frank Ruhl Libre",serif;margin:0 0 4px}
+.lead{color:var(--mute);margin:0 0 6px;font-size:15px}
+.chord{font:900 clamp(72px,22vw,120px)/1 "Frank Ruhl Libre",serif;text-align:center;margin:10px 0 0;direction:ltr;min-height:1em}
+.chord.dim{color:var(--mute)}
+.under{text-align:center;color:var(--mute);margin:4px 0 0;min-height:1.5em;font-variant-numeric:tabular-nums}
+.meter{height:8px;border-radius:4px;background:var(--back);margin:10px auto 0;max-width:320px;overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:var(--brass);transition:width .2s}
+.hist{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:12px;direction:ltr;min-height:36px}
+.hist span{border:1px solid var(--brass);border-radius:6px;padding:4px 10px;font:700 16px "Frank Ruhl Libre",serif;opacity:.55}
+.hist span:last-child{opacity:1;background:var(--back)}
+.btn{min-height:48px;min-width:48px;border-radius:8px;border:1px solid var(--brass);background:transparent;color:var(--ink);
+font:500 16px Heebo,sans-serif;cursor:pointer;padding:0 14px;touch-action:manipulation;display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+.btn:focus-visible,.file:focus-within{outline:3px solid var(--brass);outline-offset:2px}
+.main{width:100%;margin-top:14px;background:var(--wood);color:#f6ecdc;border-color:var(--woodD);font-weight:700;font-size:18px;min-height:56px}
+.main[aria-pressed=true]{background:var(--woodD);border-color:var(--brass);box-shadow:inset 0 0 0 2px var(--brass)}
+.file{position:relative;margin-top:12px}
+.file input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
+.msg{margin:10px 0 0;font-size:15px;color:var(--mute);min-height:1.5em}
+.msg.err{color:light-dark(#9a2f1c,#f0a48f);background:light-dark(#f6e2d8,#3a1e16);border-radius:6px;padding:10px 12px}
+.prog{height:10px;border-radius:5px;background:var(--back);margin-top:10px;overflow:hidden;display:none}
+.prog.on{display:block}.prog i{display:block;height:100%;width:0;background:var(--brass)}
+audio{width:100%;margin-top:12px;display:none}audio.on{display:block}
+.keyline{text-align:center;color:var(--mute);margin:6px 0 0}
+.keyline b{color:var(--ink);direction:ltr;unicode-bidi:isolate}
+.tl{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:6px;margin-top:14px;direction:ltr}
+.seg{border:1px solid var(--brass);border-radius:6px;background:transparent;color:var(--ink);cursor:pointer;padding:6px 4px;
+min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;font:700 18px "Frank Ruhl Libre",serif}
+.seg small{font:400 12px Heebo,sans-serif;color:var(--mute);font-variant-numeric:tabular-nums}
+.seg.now{background:var(--brass);color:#2b1a10}.seg.now small{color:#2b1a10}
+.seg.n{opacity:.45}
+.seg:focus-visible{outline:3px solid var(--brass);outline-offset:2px}
+.search{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.search input{flex:1 1 220px;min-height:48px;border-radius:8px;border:1px solid var(--brass);background:transparent;color:var(--ink);font:16px Heebo,sans-serif;padding:0 12px}
+.search input:focus-visible{outline:3px solid var(--brass);outline-offset:2px}
+.links{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.links .btn{flex:1 1 160px}
+.hint{color:var(--mute);font-size:14px;margin:8px 0 0}
+@media(max-width:420px){.cab{border-width:8px}.panel{margin:10px}.tl{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){.meter i{transition:none}}
+</style>
+</head>
+<body>
+<div class="band">
+  <div class="top">
+    <h1>מזהה אקורדים</h1>
+    <a class="back" href="https://claude.ai/artifact/LCUxb6U7N27EcnonEEEBk7">חזרה לארון</a>
+  </div>
+  <p class="sub">מזהה אקורדים מז'וריים, מינוריים ושביעיות. הניתוח נעשה במכשיר, ושום צליל לא נשלח לשום מקום.</p>
+
+  <div class="cab">
+    <div class="panel" aria-labelledby="hLive">
+      <h2 id="hLive">האזנה חיה</h2>
+      <p class="lead">מנגנים על הגיטרה או משמיעים שיר ליד המכשיר, והאקורד מופיע כאן.</p>
+      <p class="chord dim" id="liveChord" aria-live="polite">—</p>
+      <p class="under" id="liveUnder">&nbsp;</p>
+      <div class="meter" aria-hidden="true"><i id="liveConf"></i></div>
+      <div class="hist" id="hist" aria-label="האקורדים האחרונים"></div>
+      <button class="btn main" id="mic" type="button" aria-pressed="false">הפעל מיקרופון</button>
+      <p class="msg" id="liveMsg" role="status">המיקרופון נפתח רק אחרי לחיצה, ונסגר כשעוצרים או יוצאים מהדף.</p>
+    </div>
+    <div class="ledge"></div>
+
+    <div class="panel" aria-labelledby="hFile">
+      <h2 id="hFile">ניתוח שיר מקובץ</h2>
+      <p class="lead">בוחרים קובץ שמע (MP3, M4A, WAV), ומקבלים את כל אקורדי השיר על ציר זמן. לחיצה על אקורד קופצת לאותו רגע בשיר.</p>
+      <div class="file btn main"><span id="fileLabel">בחר קובץ שיר</span><input type="file" id="file" accept="audio/*,.mp3,.m4a,.wav,.ogg,.flac" aria-label="בחירת קובץ שיר"></div>
+      <div class="prog" id="prog" aria-hidden="true"><i id="progFill"></i></div>
+      <p class="msg" id="fileMsg" role="status">הקובץ נשאר במכשיר שלך.</p>
+      <audio id="player" controls preload="auto"></audio>
+      <p class="chord dim" id="fileChord" aria-live="off">—</p>
+      <p class="keyline" id="keyline"></p>
+      <div class="tl" id="tl"></div>
+    </div>
+    <div class="ledge"></div>
+
+    <div class="panel" aria-labelledby="hWeb">
+      <h2 id="hWeb">חיפוש אקורדים ברשת</h2>
+      <p class="lead">כותבים שם של שיר ואמן, ופותחים את התוצאות באתרי האקורדים בכרטיסייה חדשה.</p>
+      <form class="search" id="searchForm">
+        <input id="q" type="text" placeholder="לדוגמה: משינה רכבת לילה לקהיר" aria-label="שם השיר והאמן" autocomplete="off">
+      </form>
+      <div class="links">
+        <a class="btn" id="lnTab4u" href="https://www.google.com/search?q=site%3Atab4u.com" target="_blank" rel="noopener">חיפוש באתר Tab4u</a>
+        <a class="btn" id="lnUg" href="https://www.ultimate-guitar.com/search.php" target="_blank" rel="noopener">חיפוש באתר Ultimate Guitar</a>
+      </div>
+      <p class="hint">Tab4u נפתח דרך חיפוש בגוגל בתוך האתר. בשירים ישראליים הוא בדרך כלל הכי מדויק.</p>
+    </div>
+    <div class="ledge"></div>
+  </div>
+</div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const NAMES=['C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B'];
+
+/* ---------- chord templates ---------- */
+const KINDS=[
+  {suf:'',  iv:[0,4,7],    w:[1,1,1],     prior:1},
+  {suf:'m', iv:[0,3,7],    w:[1,1,1],     prior:1},
+  {suf:'7', iv:[0,4,7,10], w:[1,1,1,.8],  prior:.95},
+  {suf:'maj7',iv:[0,4,7,11],w:[1,1,1,.8], prior:.93},
+  {suf:'m7',iv:[0,3,7,10], w:[1,1,1,.8],  prior:.95}
+];
+const TEMPL=[];
+for(let r=0;r<12;r++)for(const k of KINDS){
+  const v=new Float32Array(12);k.iv.forEach((d,i)=>{v[(r+d)%12]=k.w[i];});
+  let n=0;for(let i=0;i<12;i++)n+=v[i]*v[i];n=Math.sqrt(n);for(let i=0;i<12;i++)v[i]/=n;
+  TEMPL.push({name:NAMES[r]+k.suf,v,prior:k.prior});
+}
+function scoreAll(ch){
+  let n=0;for(let i=0;i<12;i++)n+=ch[i]*ch[i];n=Math.sqrt(n)||1;
+  const out=new Float32Array(TEMPL.length);
+  for(let t=0;t<TEMPL.length;t++){let s=0;const v=TEMPL[t].v;for(let i=0;i<12;i++)s+=v[i]*ch[i];out[t]=s/n*TEMPL[t].prior;}
+  return out;
+}
+function best(scores){let b=0;for(let i=1;i<scores.length;i++)if(scores[i]>scores[b])b=i;return b;}
+
+/* magnitude spectrum -> 12-bin chroma (60 Hz - 2.1 kHz), with a light per-frame whitening */
+function chromaFrom(mag,binHz){
+  const ch=new Float32Array(12);
+  const k0=Math.max(1,Math.ceil(60/binHz)),k1=Math.min(mag.length-1,Math.floor(2100/binHz));
+  let mean=0;for(let k=k0;k<=k1;k++)mean+=mag[k];mean/=Math.max(1,k1-k0+1);
+  for(let k=k0;k<=k1;k++){
+    const m=mag[k]-mean*1.2;if(m<=0)continue;
+    if(!(mag[k]>=mag[k-1]&&mag[k]>=mag[k+1]))continue; // spectral peaks only
+    const f=k*binHz,midi=69+12*Math.log2(f/440),pc=((Math.round(midi)%12)+12)%12;
+    const w=1-Math.min(1,Math.abs(midi-Math.round(midi))*1.6);
+    ch[pc]+=Math.sqrt(m)*w;
+  }
+  return ch;
+}
+
+/* ---------- live mode ---------- */
+const liveChord=$('#liveChord'),liveUnder=$('#liveUnder'),liveConf=$('#liveConf'),hist=$('#hist'),micBtn=$('#mic'),liveMsg=$('#liveMsg');
+let ac=null,stream=null,an=null,fbuf=null,tbuf=null,timer=0,ema=null,cand=-1,candN=0,shown=-1,histList=[],quiet=0;
+function getAC(){if(!ac)ac=new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();return ac;}
+function say(el,t,err){el.textContent=t;el.classList.toggle('err',!!err);}
+function micError(err){
+  const n=err&&err.name||'';
+  if(!window.isSecureContext)return 'הדף חייב להיפתח בכתובת https כדי להשתמש במיקרופון.';
+  if(n==='NotAllowedError'||n==='PermissionDeniedError'||n==='SecurityError')
+    return 'ההרשאה למיקרופון נדחתה. כדי לאפשר: לוחצים על הסמל שליד הכתובת בשורת הכתובת, נכנסים ל"הרשאות" או "הגדרות אתר", מעבירים את המיקרופון ל"אפשר" ומרעננים את הדף. בינתיים אפשר לנתח שיר מקובץ.';
+  if(n==='NotFoundError'||n==='DevicesNotFoundError')return 'לא נמצא מיקרופון במכשיר. במחשב בלי מיקרופון אפשר לנתח שיר מקובץ.';
+  if(n==='NotReadableError'||n==='TrackStartError')return 'המיקרופון תפוס כרגע על ידי אפליקציה אחרת. סוגרים אותה ומנסים שוב.';
+  return 'לא הצלחתי לפתוח את המיקרופון. אפשר לנסות שוב, או לנתח שיר מקובץ.';
+}
+async function startMic(){
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){say(liveMsg,micError(null),true);return;}
+  say(liveMsg,'מבקש הרשאה למיקרופון…');micBtn.disabled=true;
+  try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});}
+  catch(err){stream=null;micBtn.disabled=false;say(liveMsg,micError(err),true);return;}
+  micBtn.disabled=false;
+  if(!player.paused)player.pause();
+  const c=getAC();const src=c.createMediaStreamSource(stream);
+  an=c.createAnalyser();an.fftSize=8192;an.smoothingTimeConstant=0;src.connect(an);
+  fbuf=new Float32Array(an.frequencyBinCount);tbuf=new Float32Array(an.fftSize);
+  ema=null;cand=-1;candN=0;
+  micBtn.textContent='עצור האזנה';micBtn.setAttribute('aria-pressed','true');
+  say(liveMsg,'מקשיב. נגן אקורד ותן לו לצלצל רגע.');
+  timer=setInterval(liveTick,100);
+}
+function stopMic(q){
+  clearInterval(timer);timer=0;
+  if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}
+  an=null;micBtn.textContent='הפעל מיקרופון';micBtn.setAttribute('aria-pressed','false');
+  liveConf.style.width='0';
+  if(!q)say(liveMsg,'המיקרופון כבוי.');
+}
+micBtn.addEventListener('click',()=>{if(stream)stopMic();else startMic();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&stream)stopMic();});
+function liveTick(){
+  if(!an)return;
+  an.getFloatTimeDomainData(tbuf);
+  let rms=0;for(let i=0;i<tbuf.length;i++)rms+=tbuf[i]*tbuf[i];rms=Math.sqrt(rms/tbuf.length);
+  if(rms<0.006){if(++quiet>8){liveChord.classList.add('dim');liveUnder.textContent='שקט';liveConf.style.width='0';}return;}
+  quiet=0;
+  an.getFloatFrequencyData(fbuf);
+  const mag=new Float32Array(fbuf.length);for(let i=0;i<fbuf.length;i++)mag[i]=Math.pow(10,fbuf[i]/20);
+  const ch=chromaFrom(mag,ac.sampleRate/an.fftSize);
+  let s=0;for(let i=0;i<12;i++)s+=ch[i];if(s<=0)return;
+  for(let i=0;i<12;i++)ch[i]/=s;
+  if(!ema)ema=ch;else for(let i=0;i<12;i++)ema[i]=ema[i]*0.6+ch[i]*0.4;
+  const sc=scoreAll(ema),b=best(sc);
+  if(b===cand)candN++;else{cand=b;candN=1;}
+  liveConf.style.width=Math.round(Math.max(0,Math.min(1,(sc[b]-0.55)/0.4))*100)+'%';
+  if(candN>=3&&b!==shown){
+    shown=b;liveChord.textContent=TEMPL[b].name;liveChord.classList.remove('dim');
+    histList.push(TEMPL[b].name);if(histList.length>8)histList.shift();
+    hist.innerHTML=histList.map(n=>'<span>'+n+'</span>').join('');
+  }
+  if(shown===b){liveChord.classList.remove('dim');liveUnder.textContent=sc[b]>0.8?'זיהוי ברור':'זיהוי משוער';}
+}
+
+/* ---------- file mode ---------- */
+const fileIn=$('#file'),fileLabel=$('#fileLabel'),fileMsg=$('#fileMsg'),prog=$('#prog'),progFill=$('#progFill'),player=$('#player'),fileChord=$('#fileChord'),tl=$('#tl'),keyline=$('#keyline');
+let segs=[],segEls=[],objUrl=null,busy=false;
+
+function fft(re,im){
+  const n=re.length;
+  for(let i=1,j=0;i<n;i++){let bit=n>>1;for(;j&bit;bit>>=1)j^=bit;j^=bit;if(i<j){let t=re[i];re[i]=re[j];re[j]=t;t=im[i];im[i]=im[j];im[j]=t;}}
+  for(let len=2;len<=n;len<<=1){
+    const ang=-2*Math.PI/len,wr=Math.cos(ang),wi=Math.sin(ang);
+    for(let i=0;i<n;i+=len){let cr=1,ci=0;
+      for(let j=0;j<len/2;j++){const a=i+j,b=a+len/2;const xr=re[b]*cr-im[b]*ci,xi=re[b]*ci+im[b]*cr;
+        re[b]=re[a]-xr;im[b]=im[a]-xi;re[a]+=xr;im[a]+=xi;const t=cr*wr-ci*wi;ci=cr*wi+ci*wr;cr=t;}}
+  }
+}
+const fmt=t=>{t=Math.max(0,t);const m=Math.floor(t/60),s=Math.floor(t%60);return m+':'+String(s).padStart(2,'0');};
+const tick=()=>new Promise(r=>setTimeout(r,0));
+
+fileIn.addEventListener('change',async()=>{
+  const f=fileIn.files&&fileIn.files[0];if(!f||busy)return;
+  busy=true;if(stream)stopMic(true);
+  fileLabel.textContent=f.name.length>40?f.name.slice(0,38)+'…':f.name;
+  segs=[];segEls=[];tl.innerHTML='';keyline.textContent='';fileChord.textContent='—';fileChord.classList.add('dim');
+  prog.classList.add('on');progFill.style.width='3%';
+  say(fileMsg,'קורא את הקובץ…');
+  try{
+    const buf=await f.arrayBuffer();
+    const c=getAC();
+    const audio=await c.decodeAudioData(buf.slice(0));
+    say(fileMsg,'מכין את השמע לניתוח…');await tick();
+    const SR=11025,len=Math.ceil(audio.duration*SR);
+    const off=new OfflineAudioContext(1,len,SR);
+    const src=off.createBufferSource();src.buffer=audio;src.connect(off.destination);src.start();
+    const mono=(await off.startRendering()).getChannelData(0);
+    await analyse(mono,SR);
+    if(objUrl)URL.revokeObjectURL(objUrl);
+    objUrl=URL.createObjectURL(f);player.src=objUrl;player.classList.add('on');
+    say(fileMsg,'מוכן: '+segs.filter(s=>s.c>=0).length+' אקורדים לאורך '+fmt(audio.duration)+'. לוחצים נגן, או על אקורד כדי לקפוץ אליו.');
+  }catch(err){
+    say(fileMsg,'לא הצלחתי לקרוא את הקובץ. כדאי לנסות קובץ MP3 או WAV אחר.',true);
+  }finally{busy=false;prog.classList.remove('on');fileIn.value='';}
+});
+
+async function analyse(x,SR){
+  const N=4096,H=2048,frames=Math.max(1,Math.floor((x.length-N)/H)+1);
+  const win=new Float32Array(N);for(let i=0;i<N;i++)win[i]=0.5-0.5*Math.cos(2*Math.PI*i/(N-1));
+  const re=new Float32Array(N),im=new Float32Array(N),mag=new Float32Array(N/2);
+  const chs=[],rms=new Float32Array(frames);let maxR=0;
+  for(let f=0;f<frames;f++){
+    const o=f*H;let e=0;
+    for(let i=0;i<N;i++){const v=x[o+i]||0;re[i]=v*win[i];im[i]=0;e+=v*v;}
+    rms[f]=Math.sqrt(e/N);if(rms[f]>maxR)maxR=rms[f];
+    fft(re,im);
+    for(let k=0;k<N/2;k++)mag[k]=Math.hypot(re[k],im[k]);
+    chs.push(chromaFrom(mag,SR/N));
+    if(f%40===0){progFill.style.width=(5+90*f/frames).toFixed(0)+'%';say(fileMsg,'מנתח… '+Math.round(100*f/frames)+'%');await tick();}
+  }
+  /* smooth chroma over ~0.75 s */
+  const S=chs.map((_,f)=>{const o=new Float32Array(12);let n=0;for(let d=-2;d<=2;d++){const g=chs[f+d];if(!g)continue;for(let i=0;i<12;i++)o[i]+=g[i];n++;}return o;});
+  /* viterbi over chords + no-chord, with a switch penalty */
+  const C=TEMPL.length,NC=C,P=0.12;
+  let prev=new Float32Array(C+1),cur=new Float32Array(C+1);const back=[];
+  const keyAcc=new Float32Array(12);
+  for(let f=0;f<frames;f++){
+    const silent=rms[f]<maxR*0.04;
+    let sum=0;for(let i=0;i<12;i++)sum+=S[f][i];
+    const em=new Float32Array(C+1);
+    if(silent||sum<=0){em.fill(-1);em[NC]=1;}
+    else{const sc=scoreAll(S[f]);for(let t=0;t<C;t++)em[t]=sc[t];em[NC]=0.45;for(let i=0;i<12;i++)keyAcc[i]+=chs[f][i]/(sum||1);}
+    let bi=0;for(let s=1;s<=C;s++)if(prev[s]>prev[bi])bi=s;
+    const bp=new Int16Array(C+1);
+    for(let s=0;s<=C;s++){const stay=prev[s],sw=prev[bi]-P;if(f===0||stay>=sw){cur[s]=stay+em[s];bp[s]=s;}else{cur[s]=sw+em[s];bp[s]=bi;}}
+    back.push(bp);const t=prev;prev=cur;cur=t;
+  }
+  let s=0;for(let i=1;i<=C;i++)if(prev[i]>prev[s])s=i;
+  const path=new Int16Array(frames);for(let f=frames-1;f>=0;f--){path[f]=s;s=back[f][s];}
+  /* segments, merging very short ones into their neighbour */
+  const dt=H/SR;let raw=[];
+  for(let f=0;f<frames;f++){const c=path[f]===NC?-1:path[f];if(raw.length&&raw[raw.length-1].c===c)raw[raw.length-1].n++;else raw.push({c,start:f,n:1});}
+  raw=raw.filter((r,i)=>r.n>=3||raw.length===1).reduce((a,r)=>{if(a.length&&a[a.length-1].c===r.c)a[a.length-1].n+=r.n;else a.push({...r});return a;},[]);
+  segs=raw.map((r,i)=>({c:r.c,t:r.start*dt,end:(raw[i+1]?raw[i+1].start:frames)*dt}));
+  tl.innerHTML=segs.map((g,i)=>'<button class="seg'+(g.c<0?' n':'')+'" type="button" data-i="'+i+'">'+(g.c<0?'—':TEMPL[g.c].name)+'<small>'+fmt(g.t)+'</small></button>').join('');
+  segEls=[...tl.querySelectorAll('.seg')];
+  keyline.innerHTML='';const k=estimateKey(keyAcc);if(k){keyline.textContent='סולם משוער: ';const b=document.createElement('b');b.textContent=k;keyline.appendChild(b);}
+  progFill.style.width='100%';
+}
+/* Krumhansl-Schmuckler key estimate */
+function estimateKey(c){
+  const MA=[6.35,2.23,3.48,2.33,4.38,4.09,2.52,5.19,2.39,3.66,2.29,2.88],MI=[6.33,2.68,3.52,5.38,2.60,3.53,2.54,4.75,3.98,2.69,3.34,3.17];
+  let tot=0;for(let i=0;i<12;i++)tot+=c[i];if(tot<=0)return '';
+  const corr=(p,r)=>{const mx=c.reduce((a,b)=>a+b,0)/12,mp=p.reduce((a,b)=>a+b,0)/12;let n=0,dx=0,dy=0;for(let i=0;i<12;i++){const a=c[(i+r)%12]-mx,b=p[i]-mp;n+=a*b;dx+=a*a;dy+=b*b;}return n/Math.sqrt(dx*dy||1);};
+  let bv=-2,bn='';for(let r=0;r<12;r++){const a=corr(MA,r),m=corr(MI,r);if(a>bv){bv=a;bn=NAMES[r]+' major';}if(m>bv){bv=m;bn=NAMES[r]+' minor';}}
+  return bn;
+}
+tl.addEventListener('click',e=>{const b=e.target.closest('.seg');if(!b)return;const g=segs[+b.dataset.i];player.currentTime=g.t+0.01;player.play().catch(()=>{});});
+let nowIdx=-1,raf=0;
+function follow(){
+  const t=player.currentTime;let i=nowIdx;
+  if(i<0||!segs[i]||t<segs[i].t||t>=segs[i].end){i=segs.findIndex(g=>t>=g.t&&t<g.end);}
+  if(i!==nowIdx){
+    if(segEls[nowIdx])segEls[nowIdx].classList.remove('now');
+    nowIdx=i;
+    if(segEls[i]){segEls[i].classList.add('now');if(!player.paused)segEls[i].scrollIntoView({block:'nearest',behavior:'smooth'});}
+    const g=segs[i];fileChord.textContent=g&&g.c>=0?TEMPL[g.c].name:'—';fileChord.classList.toggle('dim',!(g&&g.c>=0));
+  }
+  if(!player.paused)raf=requestAnimationFrame(follow);
+}
+player.addEventListener('play',()=>{if(stream)stopMic(true);cancelAnimationFrame(raf);follow();});
+player.addEventListener('seeked',follow);
+player.addEventListener('pause',()=>cancelAnimationFrame(raf));
+
+/* ---------- web search ---------- */
+const q=$('#q'),lnTab=$('#lnTab4u'),lnUg=$('#lnUg');
+function setLinks(){
+  const v=q.value.trim();
+  lnTab.href='https://www.google.com/search?q='+encodeURIComponent('אקורדים '+v+' site:tab4u.com');
+  lnUg.href='https://www.ultimate-guitar.com/search.php?search_type=title&value='+encodeURIComponent(v);
+}
+q.addEventListener('input',setLinks);
+$('#searchForm').addEventListener('submit',e=>{e.preventDefault();setLinks();lnTab.click();});
+setLinks();
+}
+</script>
+</body>
+</html>
