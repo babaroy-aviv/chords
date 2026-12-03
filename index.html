@@ -74,6 +74,12 @@ min-height:52px;display:flex;flex-direction:column;align-items:center;justify-co
 .search input:focus-visible{outline:3px solid var(--brass);outline-offset:2px}
 .links{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.links .btn{flex:1 1 160px}
 .hint{color:var(--mute);font-size:14px;margin:8px 0 0}
+.pats{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.pat{border:1px dashed var(--brass);border-radius:8px;padding:10px 12px;text-align:center}
+.pat:empty{display:none}
+.pat .lbl{display:block;font-size:14px;color:var(--mute)}
+.pat .seq{display:block;font:700 26px/1.25 "Frank Ruhl Libre",serif;direction:ltr;unicode-bidi:isolate;word-spacing:.15em}
+.pat .cnt{display:block;font-size:14px;color:var(--mute)}
 @media(max-width:420px){.cab{border-width:8px}.panel{margin:10px}.tl{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(prefers-reduced-motion:reduce){.meter i{transition:none}}
 </style>
@@ -94,6 +100,7 @@ min-height:52px;display:flex;flex-direction:column;align-items:center;justify-co
       <p class="under" id="liveUnder">&nbsp;</p>
       <div class="meter" aria-hidden="true"><i id="liveConf"></i></div>
       <div class="hist" id="hist" aria-label="האקורדים האחרונים"></div>
+      <div class="pats"><div class="pat" id="livePat" aria-live="polite"></div></div>
       <button class="btn main" id="mic" type="button" aria-pressed="false">הפעל מיקרופון</button>
       <p class="msg" id="liveMsg" role="status">המיקרופון נפתח רק אחרי לחיצה, ונסגר כשעוצרים או יוצאים מהדף.</p>
     </div>
@@ -108,6 +115,7 @@ min-height:52px;display:flex;flex-direction:column;align-items:center;justify-co
       <audio id="player" controls preload="auto"></audio>
       <p class="chord dim" id="fileChord" aria-live="off">—</p>
       <p class="keyline" id="keyline"></p>
+      <div class="pats" id="filePats" aria-live="polite"></div>
       <div class="tl" id="tl"></div>
     </div>
     <div class="ledge"></div>
@@ -172,7 +180,8 @@ function chromaFrom(mag,binHz){
 
 /* ---------- live mode ---------- */
 const liveChord=$('#liveChord'),liveUnder=$('#liveUnder'),liveConf=$('#liveConf'),hist=$('#hist'),micBtn=$('#mic'),liveMsg=$('#liveMsg');
-let ac=null,stream=null,an=null,fbuf=null,tbuf=null,timer=0,ema=null,cand=-1,candN=0,shown=-1,histList=[],quiet=0;
+let ac=null,stream=null,an=null,fbuf=null,tbuf=null,timer=0,ema=null,cand=-1,candN=0,shown=-1,histList=[],quiet=0,liveSeq=[];
+const livePat=$('#livePat');
 function getAC(){if(!ac)ac=new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();return ac;}
 function say(el,t,err){el.textContent=t;el.classList.toggle('err',!!err);}
 function micError(err){
@@ -194,7 +203,7 @@ async function startMic(){
   const c=getAC();const src=c.createMediaStreamSource(stream);
   an=c.createAnalyser();an.fftSize=8192;an.smoothingTimeConstant=0;src.connect(an);
   fbuf=new Float32Array(an.frequencyBinCount);tbuf=new Float32Array(an.fftSize);
-  ema=null;cand=-1;candN=0;
+  ema=null;cand=-1;candN=0;liveSeq=[];histList=[];shown=-1;hist.innerHTML='';livePat.innerHTML='';
   micBtn.textContent='עצור האזנה';micBtn.setAttribute('aria-pressed','true');
   say(liveMsg,'מקשיב. נגן אקורד ותן לו לצלצל רגע.');
   timer=setInterval(liveTick,100);
@@ -227,6 +236,9 @@ function liveTick(){
     shown=b;liveChord.textContent=TEMPL[b].name;liveChord.classList.remove('dim');
     histList.push(TEMPL[b].name);if(histList.length>8)histList.shift();
     hist.innerHTML=histList.map(n=>'<span>'+n+'</span>').join('');
+    liveSeq.push(TEMPL[b].name);if(liveSeq.length>64)liveSeq.shift();
+    const ps=findPatterns(liveSeq,1);
+    livePat.innerHTML=ps.length?patHtml('התבנית שחוזרת',ps[0]):'';
   }
   if(shown===b){liveChord.classList.remove('dim');liveUnder.textContent=sc[b]>0.8?'זיהוי ברור':'זיהוי משוער';}
 }
@@ -234,6 +246,7 @@ function liveTick(){
 /* ---------- file mode ---------- */
 const fileIn=$('#file'),fileLabel=$('#fileLabel'),fileMsg=$('#fileMsg'),prog=$('#prog'),progFill=$('#progFill'),player=$('#player'),fileChord=$('#fileChord'),tl=$('#tl'),keyline=$('#keyline');
 let segs=[],segEls=[],objUrl=null,busy=false;
+const filePats=$('#filePats');
 
 function fft(re,im){
   const n=re.length;
@@ -252,7 +265,7 @@ fileIn.addEventListener('change',async()=>{
   const f=fileIn.files&&fileIn.files[0];if(!f||busy)return;
   busy=true;if(stream)stopMic(true);
   fileLabel.textContent=f.name.length>40?f.name.slice(0,38)+'…':f.name;
-  segs=[];segEls=[];tl.innerHTML='';keyline.textContent='';fileChord.textContent='—';fileChord.classList.add('dim');
+  segs=[];segEls=[];tl.innerHTML='';keyline.textContent='';filePats.innerHTML='';fileChord.textContent='—';fileChord.classList.add('dim');
   prog.classList.add('on');progFill.style.width='3%';
   say(fileMsg,'קורא את הקובץ…');
   try{
@@ -313,6 +326,9 @@ async function analyse(x,SR){
   segs=raw.map((r,i)=>({c:r.c,t:r.start*dt,end:(raw[i+1]?raw[i+1].start:frames)*dt}));
   tl.innerHTML=segs.map((g,i)=>'<button class="seg'+(g.c<0?' n':'')+'" type="button" data-i="'+i+'">'+(g.c<0?'—':TEMPL[g.c].name)+'<small>'+fmt(g.t)+'</small></button>').join('');
   segEls=[...tl.querySelectorAll('.seg')];
+  const fseq=[];segs.forEach(g=>{if(g.c<0)return;const n=TEMPL[g.c].name;if(fseq[fseq.length-1]!==n)fseq.push(n);});
+  const fp=findPatterns(fseq,2);
+  filePats.innerHTML=fp.length?fp.map((p,i)=>patHtml(fp.length>1?(i===0?'התבנית העיקרית':'תבנית נוספת'):'התבנית העיקרית',p)).join(''):'<div class="pat"><span class="lbl">לא נמצאה תבנית שחוזרת על עצמה</span></div>';
   keyline.innerHTML='';const k=estimateKey(keyAcc);if(k){keyline.textContent='סולם משוער: ';const b=document.createElement('b');b.textContent=k;keyline.appendChild(b);}
   progFill.style.width='100%';
 }
@@ -340,6 +356,36 @@ function follow(){
 player.addEventListener('play',()=>{if(stream)stopMic(true);cancelAnimationFrame(raf);follow();});
 player.addEventListener('seeked',follow);
 player.addEventListener('pause',()=>cancelAnimationFrame(raf));
+
+/* ---------- repeating progressions ---------- */
+function isPeriodic(a){const L=a.length;for(let p=1;p<L;p++){if(L%p)continue;let ok=true;for(let i=p;i<L;i++)if(a[i]!==a[i-p]){ok=false;break;}if(ok)return true;}return false;}
+function canon(a){let best=null;for(let r=0;r<a.length;r++){const k=a.slice(r).concat(a.slice(0,r)).join(' ');if(best===null||k<best)best=k;}return best;}
+function countNonOverlap(seq,pat){let n=0,i=0;const L=pat.length;while(i+L<=seq.length){let ok=true;for(let j=0;j<L;j++)if(seq[i+j]!==pat[j]){ok=false;break;}if(ok){n++;i+=L;}else i++;}return n;}
+function findPatterns(seq,want){
+  const groups=new Map();
+  for(let L=2;L<=8;L++){
+    for(let i=0;i+L<=seq.length;i++){
+      const pat=seq.slice(i,i+L);
+      if(isPeriodic(pat))continue;
+      const key=canon(pat);
+      const n=countNonOverlap(seq,pat);
+      if(n<2)continue;
+      const g=groups.get(key);
+      const score=n*L+(n>=3?L:0);
+      if(!g||score>g.score||(score===g.score&&i<g.first))groups.set(key,{pat,n,L,score,first:g&&g.first<i?g.first:i});
+    }
+  }
+  const all=[...groups.values()].sort((a,b)=>b.score-a.score||a.L-b.L);
+  const out=[];
+  for(const g of all){
+    if(out.length>=want)break;
+    const inside=out.some(o=>{const loop=o.pat.concat(o.pat,o.pat).join(' ');return (' '+loop+' ').includes(' '+g.pat.join(' ')+' ');});
+    if(inside)continue;
+    out.push(g);
+  }
+  return out;
+}
+function patHtml(label,p){return '<div class="pat"><span class="lbl">'+label+'</span><span class="seq">'+p.pat.join(' \u2192 ')+'</span><span class="cnt">חוזרת '+p.n+' פעמים</span></div>';}
 
 /* ---------- web search ---------- */
 const q=$('#q'),lnTab=$('#lnTab4u'),lnUg=$('#lnUg');
