@@ -192,6 +192,7 @@ border:1px solid var(--brass);border-radius:8px;background:transparent;color:var
       <p class="tnow dim" id="tabNow" aria-live="off">—</p>
       <p class="tnext" id="tabNext"></p>
       <div class="neck" id="tabNeck"></div>
+      <button class="btn main" id="tabPlay" type="button" aria-pressed="false" disabled>נגן</button>
       <div class="tabs" id="tabRows"></div>
       <p class="msg" id="tabMsg" role="status"></p>
       <p class="hint">הטאב משוער. הבס מזוהה מתוך השיר כולו, ולפעמים התוף הגדול או גיטרה נמוכה נכנסים אליו. האצבוע נבחר כך שהיד זזה כמה שפחות, אז כדאי לבדוק מול האוזן. לחיצה על תיבה קופצת אליה בנגן.</p>
@@ -722,7 +723,7 @@ function follow(){
   if(i!==nowIdx){
     if(segEls[nowIdx])segEls[nowIdx].classList.remove('now');
     nowIdx=i;
-    if(segEls[i]){segEls[i].classList.add('now');if(!player.paused)segEls[i].scrollIntoView({block:'nearest',behavior:'smooth'});}
+    if(segEls[i]){segEls[i].classList.add('now');if(!player.paused&&!tabsInView())segEls[i].scrollIntoView({block:'nearest',behavior:'smooth'});}
     const g=segs[i];fileChord.textContent=g&&g.c>=0?TEMPL[g.c].name:'—';fileChord.classList.toggle('dim',!(g&&g.c>=0));
   }
   const t2=player.currentTime;secEls.forEach((el,k)=>{const x=sections[k];el.classList.toggle('now',t2>=x.t&&t2<x.end);});
@@ -1166,6 +1167,12 @@ function tabFollow(t,force){
   tabPhRow=r;
 }
 tabBox.addEventListener('click',e=>{const h=e.target.closest('.hit');if(!h||!player.src||!tabGrid)return;player.currentTime=Math.max(0,tabGrid.origin+(+h.dataset.b)*tabGrid.bar)+0.01;player.play().catch(()=>{});});
+/* while you watch the tabs, the page stays put; play and pause from here too */
+const tabPanel=$('#hTabs').parentElement,tabPlay=$('#tabPlay');
+function tabsInView(){const r=tabPanel.getBoundingClientRect();return r.top<innerHeight&&r.bottom>0;}
+function tabPlayState(){tabPlay.disabled=!player.src;const on=!player.paused;tabPlay.textContent=on?'עצור':'נגן';tabPlay.setAttribute('aria-pressed',on);}
+tabPlay.addEventListener('click',()=>{if(!player.src)return;if(player.paused)player.play().catch(()=>{});else player.pause();});
+['play','pause','emptied','loadedmetadata'].forEach(ev=>player.addEventListener(ev,tabPlayState));
 function setInst(v){tabInst=v;try{localStorage.setItem('chords.tabs',v);}catch(e){}
   document.querySelectorAll('.ins').forEach(b=>{const on=b.dataset.i===v;b.classList.toggle('on',on);b.setAttribute('aria-checked',on);});buildTabs();}
 document.querySelectorAll('.ins').forEach(b=>b.addEventListener('click',()=>setInst(b.dataset.i)));
