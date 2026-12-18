@@ -15,7 +15,7 @@ VOICE: חם ומדויק, כמו מחברת אקורדים ישנה שמונחת
 IDEA: חפץ מהארון של שוטי הנבואה: לוח עץ עם שם האקורד הגדול ושורת אקורדים כמו בפנקס נגינה.
 PICTURE: האקורד הנוכחי באותיות ענק, ומתחתיו רצועת האקורדים שהיו לפניו.
 COLOUR and TYPE: עץ אגוז כהה, שמנת ופליז. Frank Ruhl Libre לכותרות ולאקורד, Heebo לטקסט.
-LAYOUT: כותרת קצרה, ואחריה שלושה לוחות במסגרת עץ: האזנה חיה, ניתוח קובץ, וחיפוש ברשת.
+LAYOUT: כותרת קצרה, ואחריה לוחות במסגרת עץ: האזנה חיה, ניתוח קובץ, טאבים, השירים שלי, שירה, תופים וחיפוש ברשת.
 */
 :root{color-scheme:light dark;
 --bg:light-dark(#efe4d2,#1c120c);
@@ -121,6 +121,25 @@ border:1px solid var(--brass);border-radius:8px;background:transparent;color:var
 .pat .seq{display:block;font:700 26px/1.25 "Frank Ruhl Libre",serif;direction:ltr;unicode-bidi:isolate;word-spacing:.15em}
 .pat .cnt{display:block;font-size:14px;color:var(--mute)}
 @media(max-width:420px){.cab{border-width:8px}.panel{margin:10px}.tl{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.insts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.ins{font-weight:700}.ins.on{background:var(--brass);color:#2b1a10}
+.tnow{text-align:center;font:900 clamp(48px,14vw,72px)/1.1 "Frank Ruhl Libre",serif;margin:12px 0 0;direction:ltr;min-height:1.1em}
+.tnow.dim{color:var(--mute)}
+.tnext{text-align:center;color:var(--mute);margin:2px 0 0;min-height:1.5em;font-size:15px}
+.neck{margin-top:8px;direction:ltr}.neck svg,.trow{display:block;width:100%;height:auto}
+.neck .fr{stroke:var(--mute);stroke-width:1}.neck .nut{fill:var(--ink)}
+.st{stroke:var(--mute);stroke-width:1}.bl{stroke:var(--ink);stroke-width:1}
+.sl,.fm,.bn{fill:var(--mute);font:500 8px Heebo,sans-serif}.fm{text-anchor:middle}
+.neck .cur{fill:var(--brass);stroke:var(--woodD);stroke-width:1}.neck .nxt{fill:none;stroke:var(--brass);stroke-width:1.5;stroke-dasharray:2 2}
+.neck .dn{fill:#2b1a10;font:700 8px Heebo,sans-serif;text-anchor:middle}.neck .mx{fill:var(--mute);font:700 11px Heebo,sans-serif;text-anchor:middle}
+.tabs{margin-top:12px;max-height:360px;overflow-y:auto;direction:ltr;position:relative;border:1px solid var(--brass);border-radius:8px;padding:4px 6px;background:var(--card)}
+.tabs:empty{display:none}
+.trow{margin:4px 0}.hit{fill:transparent;cursor:pointer}
+.fn{fill:var(--ink);font:700 10.5px Heebo,sans-serif;text-anchor:middle;paint-order:stroke;stroke:var(--card);stroke-width:3px}
+.cn{fill:var(--ink);font:700 9px "Frank Ruhl Libre",serif;text-anchor:middle}
+.sn{fill:var(--woodL);font:700 8px Heebo,sans-serif;text-anchor:end}
+.ev.on .fn,.ev.on .cn{fill:var(--brass);font-size:11px}
+.ph{stroke:var(--brass);stroke-width:2}
 @media(prefers-reduced-motion:reduce){.meter i{transition:none}}
 </style>
 </head>
@@ -159,6 +178,23 @@ border:1px solid var(--brass);border-radius:8px;background:transparent;color:var
       <div class="pats" id="filePats" aria-live="polite"></div>
       <div class="struct" id="struct" hidden><h3>מבנה השיר</h3><p class="note">החלוקה משוערת: לפי התבניות שחוזרות ולפי עוצמת הנגינה. לחיצה על חלק קופצת אליו.</p><div id="secs"></div></div>
       <div class="tl" id="tl"></div>
+    </div>
+    <div class="ledge"></div>
+
+    <div class="panel" aria-labelledby="hTabs">
+      <h2 id="hTabs">טאבים</h2>
+      <p class="lead">אחרי שניתחת שיר: בס מקבל טאב של התווים, וגיטרה מקבלת את צורות האקורדים. הצוואר מראה מה מנגנים עכשיו ומה בא אחר כך, והטאב רץ יחד עם הנגן.</p>
+      <div class="insts" role="radiogroup" aria-label="כלי">
+        <button class="btn ins" type="button" role="radio" aria-checked="false" data-i="bass4">בס 4</button>
+        <button class="btn ins" type="button" role="radio" aria-checked="false" data-i="bass5">בס 5</button>
+        <button class="btn ins" type="button" role="radio" aria-checked="false" data-i="guitar">גיטרה</button>
+      </div>
+      <p class="tnow dim" id="tabNow" aria-live="off">—</p>
+      <p class="tnext" id="tabNext"></p>
+      <div class="neck" id="tabNeck"></div>
+      <div class="tabs" id="tabRows"></div>
+      <p class="msg" id="tabMsg" role="status"></p>
+      <p class="hint">הטאב משוער. הבס מזוהה מתוך השיר כולו, ולפעמים התוף הגדול או גיטרה נמוכה נכנסים אליו. האצבוע נבחר כך שהיד זזה כמה שפחות, אז כדאי לבדוק מול האוזן. לחיצה על תיבה קופצת אליה בנגן.</p>
     </div>
     <div class="ledge"></div>
 
@@ -591,7 +627,7 @@ async function analyseFile(f){
   if(!f||busy)return;
   busy=true;if(stream)stopMic(true);
   fileLabel.textContent=f.name.length>40?f.name.slice(0,38)+'…':f.name;
-  segs=[];segEls=[];tl.innerHTML='';keyline.textContent='';filePats.innerHTML='';renderSecs([]);lastSong=null;lastTempo=null;fileChord.textContent='—';fileChord.classList.add('dim');
+  segs=[];segEls=[];tl.innerHTML='';keyline.textContent='';filePats.innerHTML='';renderSecs([]);lastSong=null;lastTempo=null;bassData=null;tabEv=[];buildTabs();fileChord.textContent='—';fileChord.classList.add('dim');
   prog.classList.add('on');progFill.style.width='3%';
   say(fileMsg,'קורא את הקובץ…');
   try{
@@ -607,9 +643,12 @@ async function analyseFile(f){
     say(fileMsg,'מחשב קצב…');await tick();
     const tempo=estimateTempo(mono,SR);
     renderStats(tempo);
+    say(fileMsg,'מתמלל את הבס…');await tick();
+    curDur=audio.duration;
+    try{bassData=await extractBass(audio);}catch(e){bassData=null;}
     if(objUrl)URL.revokeObjectURL(objUrl);
     objUrl=URL.createObjectURL(f);player.src=objUrl;player.classList.add('on');
-    curName=f.name.replace(/\.[^.]+$/,'');curDur=audio.duration;enableSave();
+    curName=f.name.replace(/\.[^.]+$/,'');curDur=audio.duration;enableSave();buildTabs();
     say(fileMsg,'מוכן: '+segs.filter(s=>s.c>=0).length+' אקורדים לאורך '+fmt(audio.duration)+'. לוחצים נגן, או על אקורד כדי לקפוץ אליו.');
   }catch(err){
     say(fileMsg,'לא הצלחתי לקרוא את הקובץ. כדאי לנסות קובץ MP3 או WAV אחר.',true);
@@ -687,6 +726,7 @@ function follow(){
     const g=segs[i];fileChord.textContent=g&&g.c>=0?TEMPL[g.c].name:'—';fileChord.classList.toggle('dim',!(g&&g.c>=0));
   }
   const t2=player.currentTime;secEls.forEach((el,k)=>{const x=sections[k];el.classList.toggle('now',t2>=x.t&&t2<x.end);});
+  tabFollow(t2);
   if(!player.paused)raf=requestAnimationFrame(follow);
 }
 player.addEventListener('play',()=>{if(stream)stopMic(true);if(sStream)stopSing(true);cancelAnimationFrame(raf);follow();});
@@ -882,6 +922,254 @@ function renderSecs(list){
 function rotateHome(p,homePc){if(homePc==null)return p;const idx=p.pat.findIndex(n=>NAMES.indexOf(n.replace(/m$/,''))===homePc);if(idx>0)p.pat=p.pat.slice(idx).concat(p.pat.slice(0,idx));return p;}
 function patHtml(label,p){return '<div class="pat"><span class="lbl">'+label+'</span><span class="seq">'+p.pat.join(' \u2192 ')+'</span><span class="cnt">חוזרת '+p.n+' פעמים</span></div>';}
 
+/* ---------- tabs: one neck engine for bass notes and guitar chord shapes ---------- */
+const TUN={
+  bass4:{name:'בס 4',open:[28,33,38,43],lab:['E','A','D','G'],maxF:15},
+  bass5:{name:'בס 5',open:[23,28,33,38,43],lab:['B','E','A','D','G'],maxF:15},
+  guitar:{name:'גיטרה',open:[40,45,50,55,59,64],lab:['E','A','D','G','B','e'],maxF:15}
+};
+const tabBox=$('#tabRows'),tabNow=$('#tabNow'),tabNext=$('#tabNext'),tabNeck=$('#tabNeck'),tabMsg=$('#tabMsg');
+let tabInst='bass4',bassData=null,tabEv=[],tabGrid=null,tabRowEls=[],tabEvEls=[],tabCur=-2,tabPhRow=-1;
+try{const v=localStorage.getItem('chords.tabs');if(TUN[v])tabInst=v;}catch(e){}
+const noteName=m=>NAMES[((m%12)+12)%12]+(Math.floor(m/12)-1);
+
+/* bass line: low band only, decimated to ~2.7 kHz, YIN per 23 ms frame */
+async function extractBass(audio){
+  const SR=11025,len=Math.ceil(audio.duration*SR);
+  const off=new OfflineAudioContext(1,len,SR);
+  const src=off.createBufferSource();src.buffer=audio;
+  const hp=off.createBiquadFilter();hp.type='highpass';hp.frequency.value=30;
+  const l1=off.createBiquadFilter();l1.type='lowpass';l1.frequency.value=260;
+  const l2=off.createBiquadFilter();l2.type='lowpass';l2.frequency.value=260;
+  src.connect(hp).connect(l1).connect(l2).connect(off.destination);src.start();
+  const y=(await off.startRendering()).getChannelData(0);
+  const D=4,n=Math.floor(y.length/D),x=new Float32Array(n);
+  for(let i=0;i<n;i++){const o=i*D;x[i]=(y[o]+y[o+1]+y[o+2]+y[o+3])/4;}
+  return bassTrack(x,SR/D,segs);
+}
+async function bassTrack(x,SR,chordSegs){
+  const H=64,W=256,tmin=Math.floor(SR/270),tmax=Math.ceil(SR/29);
+  const frames=Math.max(0,Math.floor((x.length-W-tmax)/H));
+  const mid=new Float32Array(frames).fill(-1),rms=new Float32Array(frames);
+  const df=new Float32Array(tmax+1),cm=new Float32Array(tmax+1);let maxR=0;
+  for(let f=0;f<frames;f++){
+    const o=f*H;let e=0;for(let i=0;i<W;i++)e+=x[o+i]*x[o+i];rms[f]=Math.sqrt(e/W);if(rms[f]>maxR)maxR=rms[f];
+    if(rms[f]<1e-5)continue;
+    for(let t=1;t<=tmax;t++){let a=0;for(let i=0;i<W;i++){const d=x[o+i]-x[o+i+t];a+=d*d;}df[t]=a;}
+    let run=0;cm[0]=1;for(let t=1;t<=tmax;t++){run+=df[t];cm[t]=run?df[t]*t/run:1;}
+    let tau=-1;
+    for(let t=tmin;t<=tmax;t++){if(cm[t]<0.2){while(t+1<=tmax&&cm[t+1]<cm[t])t++;tau=t;break;}}
+    if(tau<0||tau>=tmax)continue;
+    const a=cm[tau-1],b=cm[tau],c=cm[tau+1],den=a-2*b+c,tt=den?tau+0.5*(a-c)/den:tau;
+    mid[f]=69+12*Math.log2(SR/tt/440);
+    if(f%400===0){progFill.style.width=(60+38*f/frames).toFixed(0)+'%';say(fileMsg,'מתמלל את הבס… '+Math.round(100*f/frames)+'%');await tick();}
+  }
+  const gate=maxR*0.07,dt=H/SR,off0=0;
+  // median of three voiced frames, rounded to a semitone
+  const p=new Int16Array(frames).fill(-1);
+  for(let f=0;f<frames;f++){
+    if(mid[f]<0||rms[f]<gate)continue;
+    const v=[mid[f-1],mid[f],mid[f+1]].filter(z=>z>0).sort((a,b)=>a-b);
+    const m=Math.round(v[v.length>>1]);if(m>=22&&m<=57)p[f]=m;
+  }
+  // bridge one-frame dropouts inside a held note
+  for(let f=1;f<frames-1;f++)if(p[f]!==p[f-1]&&p[f-1]>=0&&p[f-1]===p[f+1])p[f]=p[f-1];
+  // onsets: the bass band gets at least ~3 dB louder within 2 frames
+  const lr=f=>Math.log(rms[f]+1e-6);
+  const on=f=>f>=3&&rms[f]>gate&&lr(f)-Math.min(lr(f-1),lr(f-2),lr(f-3))>0.3;
+  const notes=[];let cur=null;
+  for(let f=0;f<frames;f++){
+    if(p[f]<0){cur=null;continue;}
+    if(cur&&p[f]===cur.m&&!on(f)){cur.e=f+1;continue;}
+    if(cur&&Math.abs(p[f]-cur.m)<=1&&f-cur.s<2){cur.e=f+1;continue;} // wobble at the attack
+    // the kick often hides the first frames of a note on the beat: start the note at the energy jump just before it
+    let s0=-1;
+    for(let g=f-1;g>=Math.max(0,f-7);g--){
+      if(p[g]===p[f])break;
+      if(cur&&g<cur.e&&p[g]===cur.m&&(cur.e-cur.s)*dt>=0.13)break;
+      if(on(g))s0=g;else if(s0>=0)break;
+    }
+    if(s0>=0)for(let k=notes.length-1;k>=0&&notes[k].e>s0;k--)if(notes[k].s>=s0)notes[k].dead=1;else notes[k].e=s0;
+    cur={m:p[f],s:f,e:f+1,t0:s0>=0?s0*dt+0.8*W/SR:null};notes.push(cur);
+  }
+  // drop crumbs, and short notes that are not in the chord heard at that moment (usually the kick drum)
+  const chordAt=t=>{const g=chordSegs.find(z=>t>=z.t&&t<z.end);return g&&g.c>=0?TEMPL[g.c].v:null;};
+  const out=[];
+  notes.forEach(nt=>{
+    if(nt.dead)return;
+    const t=nt.t0!=null?Math.min(nt.t0,nt.s*dt):nt.s*dt+off0,end=nt.e*dt+off0,len=end-t;
+    if(len<0.07)return;
+    if(len<0.13){const v=chordAt(t);if(v&&!(v[nt.m%12]>0))return;}
+    const l=out[out.length-1];
+    if(l&&l.m===nt.m&&t-l.end<0.03&&!on(nt.s)){l.end=end;return;}
+    let pk=0;for(let f=nt.s;f<Math.min(nt.e,nt.s+3);f++)pk=Math.max(pk,rms[f]);
+    const w=nt.s>=3?Math.max(0,pk-Math.min(rms[nt.s-1],rms[nt.s-2],rms[nt.s-3]))/maxR:0;
+    out.push({t,end,m:nt.m,w:+w.toFixed(2)});
+  });
+  return out;
+}
+
+/* bar grid: beat phase from note starts, downbeat from chord changes */
+function circ(times,period){let a=0,b=0;times.forEach(t=>{const w=2*Math.PI*t/period;a+=Math.cos(w);b+=Math.sin(w);});
+  let ph=Math.atan2(b,a)/(2*Math.PI)*period;return ((ph%period)+period)%period;}
+function makeGrid(dur,first){
+  const bpmG=lastTempo||120,beat=60/bpmG,bar=4*beat;
+  const ons=bassData&&bassData.length>8?bassData.map(n=>n.t):segs.filter(g=>g.c>=0).map(g=>g.t);
+  // eighth-note phase from the note starts; on or off the beat from how hard each note hits (kick + bass land on the beat)
+  const ph=ons.length?circ(ons,beat/2):0;
+  const ws=bassData&&bassData.length>8?bassData.map(n=>n.w||0.3):ons.map(()=>0.3);
+  // which eighth is "one": chord changes (their frames start ~0.19 s before the frame centre), the bass playing the chord's root, and how hard notes hit
+  const ch=segs.filter((g,i)=>g.c>=0&&i>0).map(g=>g.t+0.19);
+  const rootAt=t=>{const g=segs.find(z=>t>=z.t-0.25&&t<z.end);return g&&g.c>=0?KIND_OF[g.c].root:-1;};
+  let c0=ph,bv=-1e9;
+  for(let k=0;k<8;k++){const c=ph+k*beat/2;let s=0;
+    ch.forEach(t=>s+=Math.cos(2*Math.PI*(t-c)/bar));
+    let a=0,wt=0;ons.forEach((t,i)=>{a+=ws[i]*Math.cos(2*Math.PI*(t-c)/beat);wt+=ws[i];});
+    s+=wt?0.25*Math.max(4,ch.length)*a/wt:0;
+    if(bassData){let r=0,n0=0;bassData.forEach(n=>{if(n.m%12===rootAt(n.t)){r+=Math.cos(2*Math.PI*(n.t-c)/bar);n0++;}});s+=n0?0.3*Math.max(4,ch.length)*r/n0:0;}
+    if(s>bv){bv=s;c0=c;}}
+  let origin=((c0%bar)+bar)%bar;while(origin>first+0.15)origin-=bar;
+  return {beat,bar,origin,bars:Math.max(1,Math.ceil((dur-origin)/bar)),real:!!lastTempo};
+}
+
+/* bass fingering: Viterbi over every string and fret, cheapest hand movement wins */
+function fingerBass(notes,tun){
+  const T=TUN[tun],O=T.open,hi=O[O.length-1]+12;
+  const list=notes.map(n=>{let m=n.m;while(m<O[0])m+=12;while(m>hi)m-=12;
+    const c=[];O.forEach((o,s)=>{const f=m-o;if(f>=0&&f<=T.maxF)c.push({s,f});});return {...n,m,c};}).filter(n=>n.c.length);
+  if(!list.length)return [];
+  const em=c=>0.04*c.f+(c.f>9?(c.f-9)*0.6:0);
+  const mv=(a,b,gap)=>{let h;if(a.f===0||b.f===0)h=0.5;else{const d=Math.abs(a.f-b.f);h=d<=3?0.3*d:d-2.1;}
+    return (gap>1.5?0.25:1)*(h+0.35*Math.abs(a.s-b.s));};
+  let cost=list[0].c.map(em);const back=[];
+  for(let i=1;i<list.length;i++){
+    const gap=list[i].t-list[i-1].end,nc=[],bp=[];
+    list[i].c.forEach(b=>{let bv=1e9,bi=0;list[i-1].c.forEach((a,j)=>{const v=cost[j]+mv(a,b,gap);if(v<bv){bv=v;bi=j;}});nc.push(bv+em(b));bp.push(bi);});
+    cost=nc;back.push(bp);
+  }
+  let k=0;cost.forEach((v,j)=>{if(v<cost[k])k=j;});
+  for(let i=list.length-1;i>=0;i--){list[i].pos=list[i].c[k];if(i>0)k=back[i-1][k];}
+  return list;
+}
+
+/* guitar chord shapes, strings low to high, -1 = muted */
+const OPEN={C:[-1,3,2,0,1,0],D:[-1,-1,0,2,3,2],E:[0,2,2,1,0,0],G:[3,2,0,0,0,3],A:[-1,0,2,2,2,0],
+  Am:[-1,0,2,2,1,0],Em:[0,2,2,0,0,0],Dm:[-1,-1,0,2,3,1],
+  E7:[0,2,0,1,0,0],A7:[-1,0,2,0,2,0],D7:[-1,-1,0,2,1,2],G7:[3,2,0,0,0,1],C7:[-1,3,2,3,1,0],B7:[-1,2,1,2,0,2],
+  Cmaj7:[-1,3,2,0,0,0],Fmaj7:[-1,-1,3,2,1,0],Amaj7:[-1,0,2,1,2,0],Dmaj7:[-1,-1,0,2,2,2],Gmaj7:[3,2,0,0,0,2],Emaj7:[0,2,1,1,0,0],
+  Am7:[-1,0,2,0,1,0],Em7:[0,2,0,0,0,0],Dm7:[-1,-1,0,2,1,1]};
+const EFORM={'':[0,2,2,1,0,0],m:[0,2,2,0,0,0],'7':[0,2,0,1,0,0],maj7:[0,-9,1,1,0,-9],m7:[0,2,0,0,0,0]};
+const AFORM={'':[-9,0,2,2,2,0],m:[-9,0,2,2,1,0],'7':[-9,0,2,0,2,0],maj7:[-9,0,2,1,2,0],m7:[-9,0,2,0,1,0]};
+const shapePos=sh=>{const f=sh.filter(v=>v>0);return f.length?Math.min(...f):0;};
+function chordShape(name,prev){
+  const m=name.match(/^([A-G](?:#|b)?)(.*)$/);if(!m)return null;
+  const root=NAMES.indexOf(m[1]),kind=m[2];if(root<0||!(kind in EFORM))return null;
+  const c=[];
+  if(OPEN[name])c.push({sh:OPEN[name],open:true});
+  const fe=(root-4+12)%12,fa=(root-9+12)%12;
+  [[EFORM[kind],fe],[AFORM[kind],fa]].forEach(([b,r])=>{if(r===0)return;c.push({sh:b.map(v=>v<-1?-1:v+r)});});
+  let bc=null,bv=1e9;c.forEach(x=>{const v=(x.open?0:2)+0.25*Math.abs(shapePos(x.sh)-prev);if(v<bv){bv=v;bc=x;}});
+  return bc.sh;
+}
+
+/* events for the current instrument */
+function tabEvents(){
+  const T=TUN[tabInst];
+  if(tabInst==='guitar'){
+    const ev=[];let prev=0;
+    segs.forEach(g=>{if(g.c<0)return;const nm=TEMPL[g.c].name,l=ev[ev.length-1];
+      if(l&&l.name===nm&&g.t-l.end<0.3){l.end=g.end;return;}
+      const sh=chordShape(nm,prev);if(!sh)return;prev=shapePos(sh)||prev*0.5;
+      ev.push({t:g.t+0.19,end:g.end,name:nm,pos:sh.map((f,s)=>({s,f})).filter(p=>p.f>=-1)});});
+    return ev;
+  }
+  if(!bassData)return null;
+  return fingerBass(bassData,tabInst).map(n=>({t:n.t,end:n.end,name:noteName(n.m),pos:[n.pos]}));
+}
+function buildTabs(){
+  tabCur=-2;tabPhRow=-1;tabEvEls=[];tabRowEls=[];
+  if(!segs.length){tabBox.innerHTML='';tabNeck.innerHTML='';tabNow.textContent='—';tabNext.textContent='';say(tabMsg,'קודם מנתחים שיר מקובץ או מהאזנה, והטאב מופיע כאן.');return;}
+  const ev=tabEvents();
+  if(!ev){tabBox.innerHTML='';drawNeck(null,null);say(tabMsg,'טאב בס נבנה מהשמע עצמו, ולכן צריך לבחור שוב את קובץ השיר. צורות האקורדים לגיטרה זמינות גם בלי זה.',true);return;}
+  if(!ev.length){tabBox.innerHTML='';drawNeck(null,null);say(tabMsg,tabInst==='guitar'?'לא נמצאו אקורדים לבנות מהם צורות.':'לא שמעתי בס ברור בשיר הזה.',true);return;}
+  const dur=Math.max(curDur||0,ev[ev.length-1].end);
+  const fc=segs.find(g=>g.c>=0),first=bassData&&bassData.length?bassData[0].t:(fc?fc.t+0.19:0);
+  const G=tabGrid=makeGrid(dur,first),step=tabInst==='guitar'?G.beat:G.beat/4,per=G.bar/step;
+  // snap to the grid; when two events land on the same slot keep the longer one
+  const slots=new Map();
+  ev.forEach(e=>{const sl=Math.max(0,Math.round((e.t-G.origin)/step));const o=slots.get(sl);if(!o||e.end-e.t>o.end-o.t)slots.set(sl,{...e,sl});});
+  tabEv=[...slots.values()].sort((a,b)=>a.sl-b.sl);
+  const T=TUN[tabInst],n=T.open.length,top=tabInst==='guitar'?24:18,gap=13,H=top+(n-1)*gap+10;
+  const L=16,BW=162,perRow=2,W=L+BW*perRow+2,rows=Math.ceil(G.bars/perRow);
+  const yOf=s=>top+(n-1-s)*gap;
+  const secStart=b=>{const t0=G.origin+b*G.bar,t1=t0+G.bar;const x=sections.find(z=>(z.t>=t0-0.2||b===0)&&z.t<t1-0.2);return x?x.nm:'';};
+  let html='',ei=0;
+  for(let r=0;r<rows;r++){
+    let s='<svg class="trow" data-r="'+r+'" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="תיבות '+(r*perRow+1)+' עד '+Math.min(G.bars,(r+1)*perRow)+'">';
+    for(let i=0;i<n;i++)s+='<text class="sl" x="2" y="'+(yOf(i)+3.5)+'">'+T.lab[i]+'</text><line class="st" x1="'+L+'" x2="'+(W-2)+'" y1="'+yOf(i)+'" y2="'+yOf(i)+'"/>';
+    for(let k=0;k<=perRow;k++){const b=r*perRow+k,x=L+k*BW;if(b>G.bars)break;s+='<line class="bl" x1="'+x+'" x2="'+x+'" y1="'+yOf(n-1)+'" y2="'+yOf(0)+'"/>';
+      if(k<perRow&&b<G.bars){s+='<rect class="hit" data-b="'+b+'" x="'+x+'" y="0" width="'+BW+'" height="'+H+'"/><text class="bn" x="'+(x+2)+'" y="8">'+(b+1)+'</text>';
+        const sn=secStart(b);if(sn)s+='<text class="sn" x="'+(x+BW-3)+'" y="8">'+sn+'</text>';}}
+    while(ei<tabEv.length&&Math.floor(tabEv[ei].sl/per)<(r+1)*perRow){
+      const e=tabEv[ei],b=Math.floor(e.sl/per),x=L+(b-r*perRow)*BW+6+(e.sl%per)/per*(BW-10);
+      s+='<g class="ev" data-e="'+ei+'">';
+      if(tabInst==='guitar')s+='<text class="cn" x="'+x+'" y="'+(top-7)+'">'+e.name+'</text>';
+      e.pos.forEach(p=>{s+='<text class="fn" x="'+x+'" y="'+(yOf(p.s)+3.5)+'">'+(p.f<0?'x':p.f)+'</text>';});
+      s+='</g>';ei++;
+    }
+    s+='<line class="ph" x1="0" x2="0" y1="'+(top-4)+'" y2="'+(H-4)+'" visibility="hidden"/></svg>';
+    html+=s;
+  }
+  tabBox.innerHTML=html;
+  tabRowEls=[...tabBox.querySelectorAll('.trow')].map(el=>({el,ph:el.querySelector('.ph')}));
+  tabEvEls=[...tabBox.querySelectorAll('.ev')];
+  tabGrid.L=L;tabGrid.BW=BW;tabGrid.perRow=perRow;
+  say(tabMsg,(tabInst==='guitar'?'צורות אקורדים, ':'טאב בס משוער, ')+tabEv.length+(tabInst==='guitar'?' החלפות':' תווים')+' ב-'+G.bars+' תיבות'+(G.real?'':'. לא נמצא קצב, אז התיבות לפי זמן בלבד')+'.');
+  tabFollow(player.src?player.currentTime:0,true);
+}
+/* the neck: current positions filled, next ones outlined */
+function drawNeck(e,nx){
+  const T=TUN[tabInst],n=T.open.length,F=15,sp=21,x0=26,top=10,gap=15,W=x0+F*sp+6,H=top+(n-1)*gap+16;
+  const yOf=s=>top+(n-1-s)*gap,xOf=f=>f===0?16:x0+(f-0.5)*sp;
+  let s='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="צוואר הכלי">';
+  s+='<rect class="nut" x="'+(x0-3)+'" y="'+(top-2)+'" width="3" height="'+((n-1)*gap+4)+'"/>';
+  for(let f=1;f<=F;f++)s+='<line class="fr" x1="'+(x0+f*sp)+'" x2="'+(x0+f*sp)+'" y1="'+top+'" y2="'+yOf(0)+'"/>';
+  [3,5,7,9,12,15].forEach(f=>s+='<text class="fm" x="'+xOf(f)+'" y="'+(H-2)+'">'+f+'</text>');
+  for(let i=0;i<n;i++)s+='<text class="sl" x="2" y="'+(yOf(i)+3.5)+'">'+T.lab[i]+'</text><line class="st" x1="'+x0+'" x2="'+(W-4)+'" y1="'+yOf(i)+'" y2="'+yOf(i)+'"/>';
+  const dot=(p,cls)=>{if(p.f<0)return cls==='cur'?'<text class="mx" x="'+xOf(0)+'" y="'+(yOf(p.s)+4)+'">×</text>':'';
+    return '<circle class="'+cls+'" cx="'+xOf(p.f)+'" cy="'+yOf(p.s)+'" r="6.5"/>'+(cls==='cur'?'<text class="dn" x="'+xOf(p.f)+'" y="'+(yOf(p.s)+3.5)+'">'+p.f+'</text>':'');};
+  if(nx)nx.pos.forEach(p=>s+=dot(p,'nxt'));
+  if(e)e.pos.forEach(p=>s+=dot(p,'cur'));
+  tabNeck.innerHTML=s+'</svg>';
+}
+const LT=x=>'<bdi dir="ltr">'+x+'</bdi>';
+const where=e=>{const p=e.pos[0];return 'מיתר '+LT(TUN[tabInst].lab[p.s])+', שריג '+p.f;};
+function tabFollow(t,force){
+  if(!tabEv.length||!tabGrid)return;
+  let i=-1;for(let lo=0,hi=tabEv.length-1;lo<=hi;){const m=(lo+hi)>>1;if(tabEv[m].t<=t+0.02){i=m;lo=m+1;}else hi=m-1;}
+  let ci=i,ni=i+1;
+  if(i>=0&&tabInst!=='guitar'&&t>tabEv[i].end+0.6)ci=-1; // a rest: show only what comes next
+  if(ci!==tabCur||force){
+    if(tabEvEls[tabCur])tabEvEls[tabCur].classList.remove('on');
+    tabCur=ci;if(tabEvEls[ci])tabEvEls[ci].classList.add('on');
+    const e=tabEv[ci],nx=tabEv[ni];
+    tabNow.textContent=e?e.name:'—';tabNow.classList.toggle('dim',!e);
+    const g=tabInst==='guitar';
+    tabNext.innerHTML=[e&&!g?where(e):'',nx?'הבא: '+LT(nx.name)+(g?'':' ('+where(nx)+')'):''].filter(Boolean).join(' · ');
+    drawNeck(e,nx);
+  }
+  const G=tabGrid,b=Math.floor((t-G.origin)/G.bar),r=Math.floor(b/G.perRow);
+  if(r!==tabPhRow&&tabRowEls[tabPhRow])tabRowEls[tabPhRow].ph.setAttribute('visibility','hidden');
+  const row=tabRowEls[r];
+  if(row){const x=G.L+(b-r*G.perRow+((t-G.origin)/G.bar-b))*G.BW;row.ph.setAttribute('x1',x);row.ph.setAttribute('x2',x);row.ph.setAttribute('visibility','visible');
+    if(r!==tabPhRow&&!player.paused){const el=row.el,top=el.offsetTop;if(top<tabBox.scrollTop||top+el.clientHeight>tabBox.scrollTop+tabBox.clientHeight)tabBox.scrollTop=Math.max(0,top-8);}}
+  tabPhRow=r;
+}
+tabBox.addEventListener('click',e=>{const h=e.target.closest('.hit');if(!h||!player.src||!tabGrid)return;player.currentTime=Math.max(0,tabGrid.origin+(+h.dataset.b)*tabGrid.bar)+0.01;player.play().catch(()=>{});});
+function setInst(v){tabInst=v;try{localStorage.setItem('chords.tabs',v);}catch(e){}
+  document.querySelectorAll('.ins').forEach(b=>{const on=b.dataset.i===v;b.classList.toggle('on',on);b.setAttribute('aria-checked',on);});buildTabs();}
+document.querySelectorAll('.ins').forEach(b=>b.addEventListener('click',()=>setInst(b.dataset.i)));
+
 /* ---------- web search ---------- */
 const q=$('#q'),lnTab=$('#lnTab4u'),lnUg=$('#lnUg');
 function setLinks(){
@@ -908,7 +1196,8 @@ $('#saveForm').addEventListener('submit',e=>{
   e.preventDefault();if(!segs.length)return;
   const name=songName.value.trim()||curName||'שיר בלי שם';
   const rec={name,date:new Date().toISOString().slice(0,10),dur:curDur,tempo:lastTempo,key:lastSong,keyline:keyline.innerHTML,pats:filePats.innerHTML,
-    sections,segs:segs.map(g=>[g.c,+g.t.toFixed(2),+g.end.toFixed(2)])};
+    sections,segs:segs.map(g=>[g.c,+g.t.toFixed(2),+g.end.toFixed(2)]),
+    bass:bassData?bassData.map(n=>[+n.t.toFixed(3),+n.end.toFixed(3),n.m,n.w||0]):null};
   const at=songs.findIndex(x=>x.name===name);
   if(at>=0)songs[at]=rec;else songs.unshift(rec);
   if(storeSongs()){renderSongs();say(libMsg,(at>=0?'עודכן: ':'נשמר: ')+name);}
@@ -924,6 +1213,7 @@ function loadSong(x){
   player.removeAttribute('src');player.load();player.classList.remove('on');
   fileLabel.textContent='בחר קובץ שיר';fileChord.textContent='—';fileChord.classList.add('dim');
   curName=x.name;curDur=x.dur||0;enableSave();
+  bassData=Array.isArray(x.bass)?x.bass.map(a=>({t:a[0],end:a[1],m:a[2],w:a[3]||0})):null;buildTabs();
   say(fileMsg,'נטען מהשירים שלי: '+x.name+'. כדי לשמוע אותו, בוחרים שוב את הקובץ.');
   singAdvice();
   $('#hFile').scrollIntoView({behavior:'smooth',block:'start'});
@@ -946,6 +1236,7 @@ $('#libImport').addEventListener('change',async e=>{
   }catch(err){say(libMsg,'זה לא נראה כמו קובץ גיבוי של השירים.',true);}
 });
 renderSongs();
+setInst(tabInst);
 }
 </script>
 </body>
