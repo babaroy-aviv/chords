@@ -1163,7 +1163,8 @@ function tabFollow(t,force){
   if(r!==tabPhRow&&tabRowEls[tabPhRow])tabRowEls[tabPhRow].ph.setAttribute('visibility','hidden');
   const row=tabRowEls[r];
   if(row){const x=G.L+(b-r*G.perRow+((t-G.origin)/G.bar-b))*G.BW;row.ph.setAttribute('x1',x);row.ph.setAttribute('x2',x);row.ph.setAttribute('visibility','visible');
-    if(r!==tabPhRow&&!player.paused){const el=row.el,top=el.offsetTop;if(top<tabBox.scrollTop||top+el.clientHeight>tabBox.scrollTop+tabBox.clientHeight)tabBox.scrollTop=Math.max(0,top-8);}}
+    // SVG rows have no offsetTop: measure against the box, and keep the playing row at the top so the tab runs with the song
+    if(r!==tabPhRow&&!player.paused){const top=row.el.getBoundingClientRect().top-tabBox.getBoundingClientRect().top+tabBox.scrollTop;tabBox.scrollTo({top:Math.max(0,top-6),behavior:'smooth'});}}
   tabPhRow=r;
 }
 tabBox.addEventListener('click',e=>{const h=e.target.closest('.hit');if(!h||!player.src||!tabGrid)return;player.currentTime=Math.max(0,tabGrid.origin+(+h.dataset.b)*tabGrid.bar)+0.01;player.play().catch(()=>{});});
