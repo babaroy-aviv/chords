@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#5e3a20">
 <title>אקורדים, קצב וסולם · שוטי הנבואה</title>
+<meta name="claude:search" content="A Hebrew chord tool: listens or reads a song file and shows chords, tempo, key and structure, with bass tabs and guitar shapes. A full-screen play view shows the current chord, the next one with a beat countdown, and the tab running along with the song.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%235e3a20'/%3E%3Cg stroke='%23e9dcc3' stroke-width='2'%3E%3Cpath d='M18 12v40M26 12v40M34 12v40M42 12v40M50 12v40M14 22h40M14 32h40M14 42h40'/%3E%3C/g%3E%3Ccircle cx='26' cy='27' r='4' fill='%23c9a24a'/%3E%3Ccircle cx='42' cy='37' r='4' fill='%23c9a24a'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -140,6 +141,27 @@ border:1px solid var(--brass);border-radius:8px;background:transparent;color:var
 .sn{fill:var(--woodL);font:700 8px Heebo,sans-serif;text-anchor:end}
 .ev.on .fn,.ev.on .cn{fill:var(--brass);font-size:11px}
 .ph{stroke:var(--brass);stroke-width:2}
+.stagebtn{margin-top:12px}
+.sthead,.shape,#stClose{display:none}
+.full{position:fixed;inset:0;z-index:20;margin:0;border:0;border-radius:0;padding:10px 14px;display:flex;flex-direction:column;gap:8px;
+overflow-y:auto;background:var(--sbg,#17110d);color:var(--sink,#fff);--ink:var(--sink,#fff);--mute:var(--sink,#fff);--brass:var(--sink,#fff);max-width:none}
+.full>h2,.full>.lead,.full>.hint,.full>.stagebtn,.full>.tnow{display:none}
+.full>*{width:100%;max-width:620px;margin:0 auto;flex:none}
+.full .sttop{display:grid;grid-template-columns:auto 1fr;gap:8px}
+.full #stClose{display:inline-flex}
+.full .insts{margin:0;gap:6px}.full .ins{padding:0 4px}.full .ins.on{background:var(--sink);color:var(--sbg)}
+.full .sthead{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:end}
+.sthead b{display:block;direction:ltr;font-weight:800;line-height:.95}
+.stnow{text-align:right}.stnow b{font-size:clamp(56px,18vw,96px)}.stnow b.long{font-size:clamp(38px,12vw,72px);line-height:1.2}
+.stnx{border:2px solid var(--sink);border-radius:16px;padding:6px 14px;text-align:center;min-width:132px}.stnx b{font-size:32px;line-height:1.15}
+.stnx strong{font-size:17px;font-variant-numeric:tabular-nums}
+.full .tnext{color:var(--sink);min-height:1.4em}.full .msg{color:var(--sink);min-height:0;font-size:13px;text-align:center;background:none;padding:0}
+.full .neck,.full .shape,.full .tabs{--ink:#fff;--mute:#a8998b;--card:#17110d;--brass:#ff8a1f;--woodL:#f2c46a;--woodD:#17110d;background:#17110d;color:#fff;border:0;border-radius:14px;padding:8px}
+.full.gtr .neck,.full.gtr .tnext{display:none}.full.gtr .shape{display:grid;grid-template-columns:1.7fr 1fr;gap:8px;align-items:center;direction:ltr}
+.shape svg{display:block;width:100%;max-height:34vh}.shape text{font-family:Heebo,sans-serif;font-weight:700;text-anchor:middle;fill:#fff}
+.shape .g{stroke:#a8998b;stroke-width:1.5}.shape .d{fill:#ff8a1f}.shape .d+text{fill:#17110d}.shape .nxs{opacity:.75}
+.full .tabs{flex:1 1 150px;min-height:120px;max-height:none}
+.full .main{order:9;position:sticky;bottom:0;background:var(--sink);color:var(--sbg);border-color:var(--sbg)}
 @media(prefers-reduced-motion:reduce){.meter i{transition:none}}
 </style>
 </head>
@@ -173,6 +195,7 @@ border:1px solid var(--brass);border-radius:8px;background:transparent;color:var
       <div class="prog" id="prog" aria-hidden="true"><i id="progFill"></i></div>
       <p class="msg" id="fileMsg" role="status">הקובץ נשאר במכשיר שלך.</p>
       <audio id="player" controls preload="auto"></audio>
+      <button class="btn main stagebtn" type="button" disabled>פתח מסך נגינה</button>
       <p class="chord dim" id="fileChord" aria-live="off">—</p>
       <div class="stats" id="keyline" aria-live="polite"></div>
       <div class="pats" id="filePats" aria-live="polite"></div>
@@ -184,11 +207,16 @@ border:1px solid var(--brass);border-radius:8px;background:transparent;color:var
     <div class="panel" aria-labelledby="hTabs">
       <h2 id="hTabs">טאבים</h2>
       <p class="lead">אחרי שניתחת שיר: בס מקבל טאב של התווים, וגיטרה מקבלת את צורות האקורדים. הצוואר מראה מה מנגנים עכשיו ומה בא אחר כך, והטאב רץ יחד עם הנגן.</p>
+      <button class="btn main stagebtn" type="button" disabled>פתח מסך נגינה</button>
+      <div class="sttop"><button class="btn" id="stClose" type="button">חזרה</button>
       <div class="insts" role="radiogroup" aria-label="כלי">
         <button class="btn ins" type="button" role="radio" aria-checked="false" data-i="bass4">בס 4</button>
         <button class="btn ins" type="button" role="radio" aria-checked="false" data-i="bass5">בס 5</button>
         <button class="btn ins" type="button" role="radio" aria-checked="false" data-i="guitar">גיטרה</button>
-      </div>
+      </div></div>
+      <div class="sthead"><div class="stnow"><span>עכשיו</span><b id="stNow">—</b><span id="stTones"></span></div>
+        <div class="stnx"><span>הבא</span><b id="stNext">—</b><strong id="stLeft"></strong></div></div>
+      <div class="shape" id="stShape"></div>
       <p class="tnow dim" id="tabNow" aria-live="off">—</p>
       <p class="tnext" id="tabNext"></p>
       <div class="neck" id="tabNeck"></div>
@@ -930,7 +958,7 @@ const TUN={
   guitar:{name:'גיטרה',open:[40,45,50,55,59,64],lab:['E','A','D','G','B','e'],maxF:15}
 };
 const tabBox=$('#tabRows'),tabNow=$('#tabNow'),tabNext=$('#tabNext'),tabNeck=$('#tabNeck'),tabMsg=$('#tabMsg');
-let tabInst='bass4',bassData=null,tabEv=[],tabGrid=null,tabRowEls=[],tabEvEls=[],tabCur=-2,tabPhRow=-1;
+let stReady=false,tabInst='bass4',bassData=null,tabEv=[],tabGrid=null,tabRowEls=[],tabEvEls=[],tabCur=-2,tabPhRow=-1;
 try{const v=localStorage.getItem('chords.tabs');if(TUN[v])tabInst=v;}catch(e){}
 const noteName=m=>NAMES[((m%12)+12)%12]+(Math.floor(m/12)-1);
 
@@ -1088,6 +1116,7 @@ function tabEvents(){
   return fingerBass(bassData,tabInst).map(n=>({t:n.t,end:n.end,name:noteName(n.m),pos:[n.pos]}));
 }
 function buildTabs(){
+  if(typeof stageBuild==='function'&&stReady)stageBuild();
   tabCur=-2;tabPhRow=-1;tabEvEls=[];tabRowEls=[];
   if(!segs.length){tabBox.innerHTML='';tabNeck.innerHTML='';tabNow.textContent='—';tabNext.textContent='';say(tabMsg,'קודם מנתחים שיר מקובץ או מהאזנה, והטאב מופיע כאן.');return;}
   const ev=tabEvents();
@@ -1146,6 +1175,7 @@ function drawNeck(e,nx){
 const LT=x=>'<bdi dir="ltr">'+x+'</bdi>';
 const where=e=>{const p=e.pos[0];return 'מיתר '+LT(TUN[tabInst].lab[p.s])+', שריג '+p.f;};
 function tabFollow(t,force){
+  if(stReady)stageFollow(t);
   if(!tabEv.length||!tabGrid)return;
   let i=-1;for(let lo=0,hi=tabEv.length-1;lo<=hi;){const m=(lo+hi)>>1;if(tabEv[m].t<=t+0.02){i=m;lo=m+1;}else hi=m-1;}
   let ci=i,ni=i+1;
@@ -1177,6 +1207,54 @@ tabPlay.addEventListener('click',()=>{if(!player.src)return;if(player.paused)pla
 function setInst(v){tabInst=v;try{localStorage.setItem('chords.tabs',v);}catch(e){}
   document.querySelectorAll('.ins').forEach(b=>{const on=b.dataset.i===v;b.classList.toggle('on',on);b.setAttribute('aria-checked',on);});buildTabs();}
 document.querySelectorAll('.ins').forEach(b=>b.addEventListener('click',()=>setInst(b.dataset.i)));
+
+/* ---------- play screen: the tabs panel fills the screen, with the chord now, the next one and a countdown ---------- */
+const stBtns=[...document.querySelectorAll('.stagebtn')],stNow=$('#stNow'),stNext=$('#stNext'),stLeft=$('#stLeft'),stTones=$('#stTones'),stShape=$('#stShape');
+const HEB=['דו','דו♯','רה','מי♭','מי','פה','פה♯','סול','לה♭','לה','סי♭','סי'];
+const HUE=['#f2b81f','#7d4513','#9c1f24','#5b4a1a','#a8430f','#0c6573','#3d5a1f','#1d4b86','#4a3a8c','#6a2f74','#0d5a46','#7d2550'];
+let stList=[],stKey='',wake=null;
+function stageBuild(){
+  stList=[];stKey='';
+  segs.forEach(g=>{if(g.c<0)return;const l=stList[stList.length-1];if(l&&l.c===g.c)l.end=g.end;else stList.push({c:g.c,t:g.t+0.19,end:g.end});});
+  stBtns.forEach(b=>b.disabled=!stList.length);
+}
+function box(name,cls){
+  const sh=name&&chordShape(name,0);if(!sh)return '<div></div>';
+  const fr=sh.filter(f=>f>0),lo=Math.min(...fr),hi=Math.max(...fr),b=hi<=4?1:lo,X=i=>26+i*22,Y=f=>30+f*26;
+  let h='<svg class="'+cls+'" viewBox="0 0 160 '+(cls==='nxs'?172:154)+'" role="img" aria-label="צורת '+name+'">';
+  for(let i=0;i<6;i++)h+='<line class="g" x1="'+X(i)+'" x2="'+X(i)+'" y1="30" y2="134"/>';
+  for(let f=0;f<=4;f++)h+='<line class="g" x1="26" x2="136" y1="'+Y(f)+'" y2="'+Y(f)+'"'+(f===0&&b===1?' style="stroke-width:5;stroke:#fff"':'')+'/>';
+  if(b>1)h+='<text x="10" y="48" font-size="13">'+b+'</text>';
+  sh.forEach((f,i)=>{if(f<=0)h+='<text x="'+X(i)+'" y="22" font-size="14">'+(f<0?'×':'○')+'</text>';else h+='<circle class="d" cx="'+X(i)+'" cy="'+(Y(f-b)+13)+'" r="9.5"/><text x="'+X(i)+'" y="'+(Y(f-b)+17.5)+'" font-size="12">'+f+'</text>';});
+  TUN.guitar.lab.forEach((n,i)=>h+='<text x="'+X(i)+'" y="149" font-size="10" style="fill:#a8998b">'+n+'</text>');
+  if(cls==='nxs')h+='<text x="81" y="168" font-size="14">הבא</text>';
+  return h+'</svg>';
+}
+function stageFollow(t){
+  if(!stList.length||!tabPanel.classList.contains('full'))return;
+  let i=-1;while(i+1<stList.length&&stList[i+1].t<=t+0.02)i++;
+  const c=stList[Math.max(i,0)],n=stList[i+1]&&i>=0?stList[i+1]:stList[1],beat=60/(lastTempo||120);
+  const left=n?Math.max(1,Math.ceil((n.t-t)/beat-0.05)):0,key=[i,left,tabInst].join();if(key===stKey)return;
+  const same=stKey.split(',')[0]===String(i)&&stKey.split(',')[2]===tabInst;stKey=key;
+  stLeft.textContent=!n?'סוף השיר':left===1?'עוד פעימה':'עוד '+left+' פעימות';
+  if(same)return;
+  const k=KIND_OF[c.c],nm=TEMPL[c.c].name,nn=n?TEMPL[n.c].name:'';
+  stNow.textContent=nm;stNow.classList.toggle('long',nm.length>3);stNext.textContent=nn||'—';
+  stTones.textContent=KINDS[c.c%KINDS.length].iv.map(d=>HEB[(k.root+d)%12]).join(', ');
+  tabPanel.style.setProperty('--sbg',HUE[k.root]);tabPanel.style.setProperty('--sink',k.root===0?'#1c1405':'#fff');
+  tabPanel.classList.toggle('gtr',tabInst==='guitar');
+  if(tabInst==='guitar')stShape.innerHTML=box(nm,'cs')+box(nn,'nxs');
+}
+function stageShow(){
+  const on=location.hash==='#play'&&stList.length>0;if(on===tabPanel.classList.contains('full'))return;
+  tabPanel.classList.toggle('full',on);document.body.style.overflow=on?'hidden':'';stKey='';tabPhRow=-1;
+  if(on){stageFollow(player.src?player.currentTime:0);if(navigator.wakeLock)navigator.wakeLock.request('screen').then(w=>{if(tabPanel.classList.contains('full'))wake=w;else w.release();}).catch(()=>{});}
+  else if(wake){wake.release().catch(()=>{});wake=null;}
+  tabFollow(player.src?player.currentTime:0,true);
+}
+stBtns.forEach(b=>b.addEventListener('click',()=>{location.hash='play';stageShow();}));
+$('#stClose').addEventListener('click',()=>{history.replaceState(null,'',location.pathname+location.search);stageShow();});
+addEventListener('hashchange',stageShow);
 
 /* ---------- web search ---------- */
 const q=$('#q'),lnTab=$('#lnTab4u'),lnUg=$('#lnUg');
@@ -1243,6 +1321,7 @@ $('#libImport').addEventListener('change',async e=>{
     if(storeSongs()){renderSongs();say(libMsg,'נטענו '+n+' שירים מהגיבוי.');}
   }catch(err){say(libMsg,'זה לא נראה כמו קובץ גיבוי של השירים.',true);}
 });
+stReady=true;
 renderSongs();
 setInst(tabInst);
 }
