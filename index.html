@@ -994,7 +994,7 @@ function barStructure(energyAt){
   const self=V.map(v=>dot(v,v));
   const cell=(i,j)=>self[i]&&self[j]?dot(V[i],V[j])/Math.sqrt(self[i]*self[j]):(self[i]||self[j]?0:1);
   const C=V.map((_,i)=>V.map((_,j)=>j<i?0:cell(i,j)));for(let i=0;i<V.length;i++)for(let j=0;j<i;j++)C[i][j]=C[j][i];
-  const P=4,EDGE=0.5,sim=(a,b)=>{let s=0;for(let k=0;k<P*2;k++)s+=C[a*2+k][b*2+k];return s/(P*2);};
+  const P=4,EDGE=0.5,LENS=[4,6],sim=(a,b,n=P)=>{let s=0;for(let k=0;k<n*2;k++)s+=C[a*2+k][b*2+k];return s/(n*2);};
   /* where parts start and stop: a stretch that comes back later begins and ends together with its copy */
   const edge=new Float32Array(NB+1),bs=(i,j)=>(C[i*2][j*2]+C[i*2+1][j*2+1])/2;
   for(let lag=P;lag<NB-P;lag++){let st=-1,miss=0;
@@ -1003,37 +1003,59 @@ function barStructure(energyAt){
       else if(st>=0&&(++miss>1||i===NB-lag)){const en=i+1-miss,w=Math.min(en-st,16)/8;if(en-st>=P){if(st>0)edge[st]+=w;edge[st+lag]+=w;edge[en]+=w;if(en+lag<NB)edge[en+lag]+=w;}st=-1;miss=0;}}}
   {const m=Math.max(...edge);if(m>0)for(let i=0;i<=NB;i++)edge[i]=Math.sqrt(edge[i]/m);}
   /* where phrases start: they come back later in the song, and a chord changes on their first bar */
-  const last=NB-P,gain=[];
-  for(let b=0;b<=last;b++){let m=0;for(let j=0;j<=last;j++)if(Math.abs(j-b)>=P)m=Math.max(m,sim(b,j));gain.push(m-0.4+(b>0?0.2*(1-C[b*2][b*2-1]):0.1)+EDGE*edge[b]-EDGE*Math.max(edge[b+1],edge[b+2],edge[b+3]));}
+  /* phrases are four bars, or six when that is how the song goes round */
+  const gain0={};
+  LENS.forEach(n=>{const last=NB-n,g=gain0[n]=[];
+    for(let b=0;b<=last;b++){let m=0,cut=0;for(let j=0;j<=last;j++)if(Math.abs(j-b)>=n)m=Math.max(m,sim(b,j,n));for(let k=1;k<n;k++)cut=Math.max(cut,edge[b+k]);
+      g.push((m-0.4)*n/P-(n===P?0:0.15)+(b>0?0.2*(1-C[b*2][b*2-1]):0.1)+EDGE*edge[b]-EDGE*cut);}});
   /* try each of the first four bars as the start, and keep the reading that needs the fewest different phrases */
-  const read=(b0,gain)=>{
+  const read=(b0,gain,lens)=>{
   const best=new Float32Array(NB+1).fill(-1e9),from=new Int16Array(NB+1);best[b0]=-0.02*b0;
   for(let b=b0+1;b<=NB;b++){if(best[b-1]-0.4>best[b]){best[b]=best[b-1]-0.4;from[b]=1;}
-    if(b>=b0+P&&best[b-P]+gain[b-P]>best[b]){best[b]=best[b-P]+gain[b-P];from[b]=P;}}
-  const ph=[];for(let b=NB;b>0&&from[b];){if(from[b]===P){ph.unshift(b-P);b-=P;}else b--;}
+    lens.forEach(n=>{if(b>=b0+n&&best[b-n]+gain[n][b-n]>best[b]){best[b]=best[b-n]+gain[n][b-n];from[b]=n;}});}
+  const ph=[],pl=[];for(let b=NB;b>0&&from[b];){const n=from[b];b-=n;if(n>1){ph.unshift(b);pl.unshift(n);}}
   /* four or more bars left out are a phrase of their own */
-  for(let i=0;i<ph.length;i++){const lo=i?ph[i-1]+P:0;if(ph[i]-lo>=P){ph.splice(i,0,ph[i]-P);i--;}}
+  for(let i=0;i<ph.length;i++){const lo=i?ph[i-1]+pl[i-1]:0;if(ph[i]-lo>=P){ph.splice(i,0,ph[i]-P);pl.splice(i,0,P);i--;}}
   if(ph.length<4)return null;
   /* phrases with the same chords get the same letter (average linkage) */
-  const n=ph.length,M=ph.map(a=>ph.map(b=>sim(a,b)));let cl=ph.map((_,i)=>[i]);
+  const n=ph.length,M=ph.map((a,i)=>ph.map((b,j)=>pl[i]===pl[j]?sim(a,b,pl[i]):0));let cl=ph.map((_,i)=>[i]);
   for(;;){let bv=0.67,bp=null;for(let i=0;i<cl.length;i++)for(let j=i+1;j<cl.length;j++){let s=0;cl[i].forEach(a=>cl[j].forEach(b=>s+=M[a][b]));s/=cl[i].length*cl[j].length;if(s>bv){bv=s;bp=[i,j];}}
     if(!bp)break;cl[bp[0]]=cl[bp[0]].concat(cl[bp[1]]);cl.splice(bp[1],1);}
   const L=new Array(n);cl.forEach((c,k)=>c.forEach(i=>L[i]=k));
-  return {ph,L,n,M,score:best[NB]-0.6*cl.length};};
-  const pick=g=>[0,1,2,3].map(b0=>read(b0,g)).filter(Boolean).sort((a,b)=>b.score-a.score)[0];
-  let rd=pick(gain);if(!rd)return null;
-  /* read again: a bar that starts like phrases already found several times is a better phrase start */
-  for(let pass=0;pass<2;pass++){
-    const g2=gain.map((v,b)=>{const m={};rd.ph.forEach((p,i)=>{if(Math.abs(p-b)>=P&&sim(p,b)>=0.72)m[rd.L[i]]=(m[rd.L[i]]||0)+1;});return v-0.2+0.3*Math.min(3,Math.max(0,...Object.values(m)));});
-    rd=pick(g2)||rd;}
-  const {ph,L,n,M}=rd;
+  /* length of the shortest description: one copy of each different phrase, what every round changes in it, and the bars left out */
+  let cost=NB-pl.reduce((a,z)=>a+z,0)+n*0.25;cl.forEach(c=>{cost+=pl[c[0]];if(c.length>1)c.forEach(i=>{let q=0;c.forEach(j=>{if(j!==i)q+=M[i][j];});cost+=(1-q/(c.length-1))*pl[i];});});
+  return {ph,pl,L,n,M,cost,score:best[NB]-0.6*cl.length};};
+  /* read with four-bar phrases, and with six-bar ones where they fit; the six must describe the song clearly better */
+  const reading=(lens,lean=0)=>{
+    const gain={};lens.forEach(n=>gain[n]=n===P?gain0[n]:gain0[n].map(v=>v+lean));
+    const pick=g=>[0,1,2,3].map(b0=>read(b0,g,lens)).filter(Boolean).sort((a,b)=>b.score-a.score)[0];
+    let rd=pick(gain);if(!rd)return null;
+    /* read again: a bar that starts like phrases already found several times is a better phrase start */
+    for(let pass=0;pass<2;pass++){
+      const g2={};lens.forEach(n=>g2[n]=gain[n].map((v,b)=>{const m={};rd.ph.forEach((p,i)=>{if(rd.pl[i]===n&&Math.abs(p-b)>=n&&sim(p,b,n)>=0.72)m[rd.L[i]]=(m[rd.L[i]]||0)+1;});return v+(0.3*Math.min(3,Math.max(0,...Object.values(m)))-0.2)*n/P;}));
+      rd=pick(g2)||rd;}
+    return rd;};
+  let rd=reading([P]);
+  for(const l of [0.3,0.6,1,1.5]){const x=reading(LENS,l);if(x&&(!rd||x.cost<0.95*rd.cost))rd=x;}
+  if(!rd)return null;
+  const {ph,pl,L,n,M}=rd;
   /* parts: a loop that keeps going (one phrase, or two in turn), and the stretches between loops */
   let parts=[];const used=new Uint8Array(n);
   const loops=(p,min)=>{for(let i=0;i<n;){let e=i;if(!used[i]){e=i+p;while(e<n&&!used[e]&&L[e]===L[e-p])e++;e-=(e-i)%p;let ok=e-i>=min;for(let k=i;k<Math.min(e,n);k++)if(used[k])ok=false;if(!ok)e=i;}
     if(e>i){parts.push({a:i,b:e,p});for(let k=i;k<e;k++)used[k]=1;i=e;}else i++;}};
   loops(1,2);loops(2,4);
+  /* one round of a two-phrase loop, standing on its own, is that same part */
+  parts.filter(x=>x.p===2).forEach(x=>{const a=L[x.a],b=L[x.a+1];for(let i=0;i+1<n;i++)if(!used[i]&&!used[i+1]&&L[i]===a&&L[i+1]===b){parts.push({a:i,b:i+2,p:2});used[i]=used[i+1]=1;}});
   let gaps=[];for(let i=0;i<n;){if(used[i]){i++;continue;}let e=i;while(e<n&&!used[e])e++;gaps.push([i,e]);i=e;}
   const same=(a,b,len)=>{let h=0;for(let k=0;k<len;k++)if(L[a+k]===L[b+k])h++;return h>=0.75*len;};
+  /* a verse over one held chord, where the changes come freely and not in a fixed order, is kept whole */
+  {const nx={},pv={},cn={};gaps.forEach(([a,b])=>{for(let i=a;i<b;i++){const l=L[i],q=i+1<b?L[i+1]:'e',p=i>a?L[i-1]:'s';cn[l]=(cn[l]||0)+1;(nx[l]=nx[l]||{})[q]=(nx[l][q]||0)+1;(pv[l]=pv[l]||{})[p]=(pv[l][p]||0)+1;}});
+    let ok=0,all=0;Object.keys(cn).forEach(l=>{if(cn[l]<2)return;all+=cn[l];ok+=Math.max(...Object.values(nx[l]),...Object.values(pv[l]));});
+    const held=(a,b)=>{const q=new Float32Array(12);for(let k=ph[a]*2;k<(ph[b-1]+pl[b-1])*2;k++)for(let c=0;c<12;c++)q[c]+=V[k][c*2]+V[k][c*2+1]+0.7*B[k][c];
+      const m=Math.max(...q),sh=m/(q.reduce((x,y)=>x+y,0)||1);window.DBG&&DBG.push(['held',ph[a],b-a,sh.toFixed(2),(ok/all).toFixed(2)]);return sh>=0.5?q.indexOf(m):-1;};
+    let root=-1;
+    if(all>=6&&ok/all<0.85)gaps=gaps.filter(([a,b])=>{const h=b-a<3?-1:held(a,b);if(h<0)return true;root=h;parts.push({a,b,p:0,free:1,root});return false;});
+    if(root>=0)parts.forEach(x=>{if(x.p===1&&x.b-x.a>=2&&held(x.a,x.b)===root){x.p=0;x.free=1;x.root=root;}});}
   /* a long stretch may hold several parts: cut out whatever comes back most */
   for(let guard=0;guard<20;guard++){
     let bv=0,bc=null;
@@ -1048,14 +1070,14 @@ function barStructure(energyAt){
   }
   gaps.forEach(([a,b])=>parts.push({a,b,p:0}));parts.sort((x,y)=>x.a-y.a);
   /* one loop through a long stretch: split it where the playing gets louder */
-  const eOf=(a,b)=>energyAt?energyAt([Math.max(0,G.origin+ph[a]*G.bar),G.origin+(ph[b-1]+P)*G.bar]):0;
+  const eOf=(a,b)=>energyAt?energyAt([Math.max(0,G.origin+ph[a]*G.bar),G.origin+(ph[b-1]+pl[b-1])*G.bar]):0;
   if(energyAt)parts=parts.flatMap(x=>{const len=x.b-x.a;if(!x.p||len<6)return [x];
     const e=[];for(let i=x.a;i<x.b;i++)e.push(eOf(i,i+1));const lo=Math.min(...e),hi=Math.max(...e);if(!(hi>0)||(hi-lo)/hi<0.2)return [x];
     const th=(lo+hi)/2,cut=[];e.forEach((v,i)=>{const h=v>=th?1:0,l=cut[cut.length-1];if(l&&l.h===h)l.b++;else cut.push({a:x.a+i,b:x.a+i+1,p:1,h});});
     return cut.every(c=>c.b-c.a>=2)?cut:[x];});
   /* the same part, by its phrases */
   const types=[];
-  parts.forEach(x=>{const key=y=>{if(y.h!==x.h||!y.p!==!x.p)return false;
+  parts.forEach(x=>{const key=y=>{if(y.h!==x.h||!y.p!==!x.p||!y.free!==!x.free)return false;if(x.free)return x.root===y.root;
       if(x.p)return y.p===x.p&&[...new Set(L.slice(x.a,x.b))].sort().join()===[...new Set(L.slice(y.a,y.b))].sort().join();
       return y.b-y.a===x.b-x.a&&same(x.a,y.a,x.b-x.a);};
     let t=types.find(t=>key(t[0]));if(!t)types.push(t=[]);t.push(x);x.t=t;});
@@ -1090,12 +1112,15 @@ function barStructure(energyAt){
     if(t.length>1)t.nm=ch&&t.every(y=>{const z=parts[parts.indexOf(y)+1];return z&&z.t===ch;})?'לפני הפזמון':'חלק נוסף';
     else if(i===0&&x.b-x.a<=4)t.nm='פתיחה';else if(i===parts.length-1&&x.b-x.a<=4)t.nm='סיום';
     else t.nm=(parts[i+1]?ph[parts[i+1].a]:NB)-ph[x.a]<6?'מעבר':x.a>n*0.4?'גשר':'חלק נוסף';});
+  /* a theme that opens the song and returns between parts, but is not the verse, is an opening and a link */
+  {let p0=parts[0];if(p0.intro&&p0.like&&!/^(בית|פזמון|חלק עיקרי|הלולאה העיקרית)$/.test(p0.like.nm)){parts.shift();types.splice(types.indexOf(p0.t),1);p0=parts[0];p0.a=0;}
+    if(p0.t.nm==='חלק נוסף'&&p0.t.length>1){p0.t.forEach(x=>x.nm='מעבר');p0.nm='פתיחה';}}
   /* the same bars before the first part and after the last one are an opening and an ending */
   {const p0=parts[0],pz=parts[parts.length-1];if(p0!==pz&&p0.t===pz.t&&p0.t.length===2&&p0.b-p0.a<=4){p0.nm='פתיחה';pz.nm='סיום';}}
   /* the chords of a part: average its rounds, so a chord misheard once drops out */
   const top1=v=>{let b=0;for(let c=1;c<24;c++)if(v[c]>v[b])b=c;return b;};
   /* the bars of each part, with the odd bars left before the next part begins */
-  parts.forEach((x,i)=>{x.list=[];for(let k=x.a;k<x.b;k++)for(let q=0;q<P;q++)x.list.push(ph[k]+q);
+  parts.forEach((x,i)=>{x.list=[];for(let k=x.a;k<x.b;k++)for(let q=0;q<pl[k];q++)x.list.push(ph[k]+q);x.size=x.list.length;x.one=x.p?pl.slice(x.a,x.a+x.p).reduce((a,z)=>a+z,0):x.size;
     const z=parts[i+1],end=x.list[x.list.length-1]+1;x.extra=z&&!x.intro?Math.min(3,ph[z.a]-end):0;for(let q=0;q<x.extra;q++)x.more=(x.more||[]).concat(end+q);});
   const pool=(src,per)=>{
     const sum=[...Array(per*2)].map(()=>new Float32Array(24)),low=sum.map(()=>new Float32Array(12)),nr=new Float32Array(per*2);
@@ -1114,14 +1139,17 @@ function barStructure(energyAt){
   /* the notes of a bar, averaged over all its rounds: is the third major or minor, and is there a note that makes it a special chord */
   const colour=(bars,src,per)=>bars.forEach((x,b)=>{
     const m=x.c.match(/^([A-G][#b]?)(m?)$/);if(!m)return;
-    const root=[...Array(12).keys()].find(i=>noteSp(i)===m[1]),c=new Float32Array(12),dt=songChroma.dt;let nf=0;
-    src.forEach(y=>y.list.forEach((bar,n)=>{if(n%per!==b)return;const t0=G.origin+bar*G.bar;
+    const root=[...Array(12).keys()].find(i=>noteSp(i)===m[1]),c=new Float32Array(12),dt=songChroma.dt;let nf=0,rounds=0;
+    src.forEach(y=>y.list.forEach((bar,n)=>{if(n%per!==b)return;rounds++;const t0=G.origin+bar*G.bar;
       for(let f=Math.max(0,Math.ceil((t0+0.05)/dt));f<songChroma.chs.length&&f*dt+0.37<t0+G.bar;f++){const h=songChroma.chs[f];let q=0;for(let i=0;i<12;i++)q+=h[i];if(q>0){nf++;for(let i=0;i<12;i++)c[i]+=h[i]/q;}}}));
     if(!nf)return;
     const top=Math.max(...c),v=i=>c[(root+i)%12]/top,all=c.reduce((a,z)=>a+z,0)/top;let min=!!m[2];
     if(min&&v(4)>1.5*v(3)&&v(4)>0.2)min=false;else if(!min&&v(3)>1.5*v(4)&&v(3)>0.3)min=true;
     const now=m[1]+(min?'m':'');if(now!==x.c){x.alt=x.alt?x.alt.split('|').filter(a=>a!==now).join('|'):'';x.c=now;}
     const third=v(min?3:4);
+    /* heard once only: a melody note can pass for a special chord, so ask for much more */
+    if(rounds<2){if(v(1)>0.6)x.dim=1;else if(v(10)>0.9&&v(10)>v(11)&&v(10)>third)x.sp=now+'7';else if(!min&&v(11)>0.85&&v(11)>=0.9*third)x.sp=now+'maj7';
+      else if(min&&v(3)>2*v(0)&&v(8)>v(7))x.alt=triName(((root+8)%12)*2);return;}
     /* a strong note a semitone above the root means another chord was sounding too */
     if(v(1)>0.6||(v(0)+third+v(7))/all<0.3)x.dim=1;
     else if(min&&v(6)>1.15*v(7)&&v(6)>0.5)x.sp=m[1]+'m7b5';
@@ -1134,24 +1162,36 @@ function barStructure(energyAt){
   });
   const barsOf=(src,per)=>{const v=pool(src,per);return [...Array(per)].map((_,b)=>barOf(v[b*2],v[b*2+1]));};
   const lowRoot=(src,per,b)=>{const q=new Float32Array(12);src.forEach(x=>x.list.forEach((bar,n)=>{if(n%per===b)for(let k=0;k<2;k++)for(let c=0;c<12;c++)q[c]+=B[bar*2+k][c];}));let m=0;for(let c=1;c<12;c++)if(q[c]>q[m])m=c;return q[m]?m:-1;};
-  types.forEach(t=>{const src=t[0].like||t;let len=(t[0].b-t[0].a)*P;
+  types.forEach(t=>{const src=t[0].like||t;let len=t[0].size;
     /* a part with odd bars at its end (nine bars, six bars) is written out in full */
-    const more=src.map(x=>x.extra).sort((a,b)=>a-b)[(src.length-1)>>1],whole=more>0&&!t[0].like&&len<=16&&src.every(x=>(x.b-x.a)*P===len);
+    const more=src.map(x=>x.extra).sort((a,b)=>a-b)[(src.length-1)>>1],whole=more>0&&!t[0].like&&len<=16&&src.every(x=>x.size===len);
     if(whole){src.forEach(x=>{x.list=x.list.concat((x.more||[]).slice(0,more));});len+=more;}
     if(more>0&&!whole&&t[0].p){const g=src.filter(x=>x.extra>=more).map(x=>({list:x.more.slice(0,more)}));t.tail=barsOf(g,more).map(x=>x.c);}
-    t.per=t[0].p&&!whole?t[0].p*P:len;t.bars=barsOf(src,t.per);
+    t.per=t[0].p&&!whole?t[0].one:len;t.bars=barsOf(src,t.per);
     /* a loop of exactly two rounds whose second round ends elsewhere is written out in full */
     /* a two-bar loop is shown as two bars */
     if(t.per===4&&t.bars[0].c===t.bars[2].c&&t.bars[1].c===t.bars[3].c&&t.bars[0].c!==t.bars[1].c){t.per=2;t.bars=t.bars.slice(0,2);}
-    if(t[0].p===2&&len===4*P){const fb=barsOf(src,len);let d=0,run=0;for(let b=0;b<t.per;b++){run=fb[b].c!==fb[b+t.per].c?run+1:0;d=Math.max(d,run);}if(d>=2){t.per=len;t.bars=fb;}}
+    if(t[0].p===2&&len===2*t.per){const fb=barsOf(src,len);let d=0,run=0;for(let b=0;b<t.per;b++){run=fb[b].c!==fb[b+t.per].c?run+1:0;d=Math.max(d,run);}if(d>=2){t.per=len;t.bars=fb;}}
     if(songChroma)colour(t.bars,src,t.per);
     t.notes=t.bars.map((x,b)=>{if(!x.alt&&!x.sp&&!x.dim)return null;const m=lowRoot(src,t.per,b);return {b,alt:x.alt||'',sp:x.sp||'',dim:x.dim?1:0,bass:m<0?'':noteSp(m)};}).filter(Boolean);
     t.bars=t.bars.map(x=>x.c);t.gid=types.indexOf(t[0].like?types.find(u=>u===t[0].like):t);});
   /* when the whole song is one loop, write it from the home chord */
   if(types.length===1&&lastSong){const t=types[0],home=triName(lastSong.tonic*2+(lastSong.minor?1:0)),i=t.bars.findIndex(b=>b.split(' ')[0]===home);if(i>0){const L0=t.bars.length;t.bars=t.bars.slice(i).concat(t.bars.slice(0,i));t.notes.forEach(q=>q.b=(q.b-i+L0)%L0);t.notes.sort((p,q)=>p.b-q.b);}}
+  /* a free verse: one line for every appearance, only the chords that really carry it, and one decision on major or minor for each root */
+  parts.forEach(x=>{if(!x.free)return;
+    const bars=[];const end=parts[parts.indexOf(x)+1]?ph[parts[parts.indexOf(x)+1].a]:x.list[x.list.length-1]+1;for(let b=ph[x.a];b<end;b++)bars.push(b);
+    const w=bars.map(b=>{const q=new Float32Array(12);for(let k=b*2;k<b*2+2;k++)for(let c=0;c<12;c++)q[c]+=V[k][c*2]+V[k][c*2+1]+1.3*B[k][c];return q;});
+    const sum=w.reduce((a,q)=>a.map((z,c)=>z+q[c]),new Float32Array(12)),all=sum.reduce((a,z)=>a+z,0),keep=[...Array(12).keys()].filter(c=>sum[c]>0.12*all);
+    const rt=w.map(q=>keep.reduce((a,c)=>q[c]>q[a]?c:a,keep[0]));
+    /* a single bar between two equal ones is a passing sound */
+    for(let i=1;i<rt.length-1;i++)if(rt[i-1]===rt[i+1])rt[i]=rt[i-1];
+    const min={};keep.forEach(c=>{let mi=0,ma=0;rt.forEach((z,i)=>{if(z!==c)return;for(let k=bars[i]*2;k<bars[i]*2+2;k++){ma+=V[k][c*2];mi+=V[k][c*2+1];}});min[c]=mi>ma;
+      if(songChroma){const h=new Float32Array(12);rt.forEach((z,i)=>{if(z!==c)return;const t0=G.origin+bars[i]*G.bar;for(let f=Math.max(0,Math.ceil(t0/songChroma.dt));f<songChroma.chs.length&&f*songChroma.dt<t0+G.bar;f++){let q=0;const y=songChroma.chs[f];for(let j=0;j<12;j++)q+=y[j];if(q>0)for(let j=0;j<12;j++)h[j]+=y[j]/q;}});
+        const a=h[(c+3)%12],b=h[(c+4)%12];if(a>1.25*b)min[c]=true;else if(b>1.25*a)min[c]=false;window.DBG&&DBG.push(['free',c,...[...h].map(z=>(z/Math.max(...h)).toFixed(2))]);}});
+    x.bars=rt.map(c=>triName(c*2+(min[c]?1:0)));});
   const cnt={},tot={};parts.forEach(x=>{x.nm=x.nm||x.t.nm;tot[x.nm]=(tot[x.nm]||0)+1;});
-  const out=parts.map((x,i)=>{const nm=x.nm;cnt[nm]=(cnt[nm]||0)+1;const seq=x.t.bars.join(' ').split(' ').filter((c,k,a)=>c!==a[k-1]);
-    return {label:nm,nm:nm+(tot[nm]>1?' '+cnt[nm]:''),t:i?Math.max(0,G.origin+ph[x.a]*G.bar):0,ch:seq.join(' → '),bars:x.t.bars.slice(),notes:x.t.notes,tail:x.t.tail&&x.extra===x.t.tail.length?x.t.tail:null,gid:x.t.gid,rounds:Math.max(1,Math.floor((x.b-x.a)*P/x.t.per+0.01))};});
+  const out=parts.map((x,i)=>{const nm=x.nm;cnt[nm]=(cnt[nm]||0)+1;const own=x.bars||x.t.bars,seq=own.join(' ').split(' ').filter((c,k,a)=>c!==a[k-1]);
+    return {label:nm,nm:nm+(tot[nm]>1?' '+cnt[nm]:''),t:i?Math.max(0,G.origin+ph[x.a]*G.bar):0,ch:seq.join(' → '),bars:own.slice(),free:x.free?1:0,notes:x.free?[]:x.t.notes,tail:x.t.tail&&x.extra===x.t.tail.length?x.t.tail:null,gid:x.free?'f'+i:x.t.gid,rounds:x.free?1:Math.max(1,Math.floor(x.size/x.t.per+0.01))};});
   out.forEach((x,i)=>x.end=out[i+1]?out[i+1].t:dur);
   return out;
 }
@@ -1160,18 +1200,22 @@ function refineStructure(energyAt){
   spell();renderTimeline();
   let r=null;try{r=barStructure(energyAt);}catch(e){r=null;}
   if(!r)return false;
+  /* the home chord is major although the scale has a flat second: hijaz */
+  if(lastSong&&lastSong.minor){const M=triName(lastSong.tonic*2),m=M+'m',f=triName(((lastSong.tonic+1)%12)*2);let a=0,b=0,c=0;r.forEach(x=>x.bars.forEach(z=>z.split(' ').forEach(q=>{if(q===M)a+=x.rounds;if(q===m)b+=x.rounds;if(q===f)c+=x.rounds;})));
+    if(a>2*b&&c>3){const st=[...keyline.querySelectorAll('.stat')];lastSong.minor=false;lastSong.name=M+' major';
+      if(st[2]){st[1].querySelector('.v').textContent=M+' major';st[2].querySelector('.v').textContent="חיג'אז";st[2].querySelector('.s').textContent='פריגי דומיננטי';}}}
   renderSecs(r);showPats(r);
   return true;
 }
 function showPats(r){
-  const seen=new Map();r.forEach(x=>{if(x.label==='פתיחה')return;const k=x.gid==null?x.label:x.gid,o=seen.get(k);if(o)o.n+=x.rounds;else seen.set(k,{l:x.label,pat:x.ch.split(' → '),n:x.rounds});});
+  const seen=new Map();r.forEach(x=>{if(x.label==='פתיחה')return;if(x.free)return;const k=x.gid==null?x.label:x.gid,o=seen.get(k);if(o)o.n+=x.rounds;else seen.set(k,{l:x.label,pat:x.ch.split(' → '),n:x.rounds});});
   const show=[...seen].filter(([,p])=>p.n>1).slice(0,3);
   if(show.length){filePats.innerHTML=show.map(([,p])=>patHtml(p.l,p)).join('');lastPat=show[0][1].pat;}
 }
 
 /* ---------- fixing a chord by hand: one tap fixes every round of that part ---------- */
 const fixBox=$('#fix'),fixDlg=$('#fixDlg'),fixIn=$('#fixIn'),fixMsg=$('#fixMsg');let fixAt=null;
-const groupsOf=list=>{const m=new Map();list.forEach(x=>{if(!x.bars)return;const k=x.gid==null?x.nm:x.gid,g=m.get(k);if(g){if(g.label==='פתיחה')g.label=x.label;g.secs.push(x);}else m.set(k,{k,label:x.label,secs:[x]});});return [...m.values()];};
+const groupsOf=list=>{const m=new Map();list.forEach(x=>{if(!x.bars)return;const k=x.gid==null?x.nm:x.gid,g=m.get(k);if(g){if(g.label==='פתיחה')g.label=x.label;g.secs.push(x);}else m.set(k,{k,label:x.free?x.nm:x.label,secs:[x]});});return [...m.values()];};
 const noteText=(g,q)=>({at:g.label+', תיבה '+(q.b+1),now:g.secs[0].bars[q.b],alt:q.alt?q.alt.split('|'):[],sp:q.sp||'',dim:q.dim,bass:q.bass});
 const notesOf=list=>groupsOf(list).flatMap(g=>(g.secs[0].notes||[]).map(q=>noteText(g,q)));
 function renderFix(){
@@ -1196,7 +1240,7 @@ function applyFix(){
     x.ch=x.bars.join(' ').split(' ').filter((c,k,a)=>c!==a[k-1]).join(' → ');});
   renderSecs(sections);showPats(sections);if(lastSong){lastSong.pat=lastPat;singAdvice();}
   const s=songs.find(x=>x.name===curName);let saved=false;
-  if(s&&s.segs.length===segs.length){s.sections=sections;s.pats=filePats.innerHTML;s.key=lastSong;s.sv=6;saved=storeSongs();}
+  if(s&&s.segs.length===segs.length){s.sections=sections;s.pats=filePats.innerHTML;s.key=lastSong;s.sv=7;saved=storeSongs();}
   say($('#fixState'),saved?'התיקון נשמר עם השיר.':'התיקון נכנס לדף השיר. כדי שיישמר, לחץ "שמור שיר" למטה.');fixDlg.close();
 }
 function renderSecs(list){
@@ -1545,7 +1589,7 @@ function renderSongs(){
 $('#saveForm').addEventListener('submit',e=>{
   e.preventDefault();if(!segs.length)return;
   const name=songName.value.trim()||curName||'שיר בלי שם';
-  const rec={name,sv:6,date:new Date().toISOString().slice(0,10),dur:curDur,tempo:lastTempo,key:lastSong,keyline:keyline.innerHTML,pats:filePats.innerHTML,
+  const rec={name,sv:7,date:new Date().toISOString().slice(0,10),dur:curDur,tempo:lastTempo,key:lastSong,keyline:keyline.innerHTML,pats:filePats.innerHTML,
     sections,segs:segs.map(g=>[g.c,+g.t.toFixed(2),+g.end.toFixed(2)]),
     bass:bassData?bassData.map(n=>[+n.t.toFixed(3),+n.end.toFixed(3),n.m,n.w||0]):null};
   const at=songs.findIndex(x=>x.name===name);
@@ -1564,7 +1608,7 @@ function loadSong(x){
   fileLabel.textContent='בחר קובץ שיר';fileChord.textContent='—';fileChord.classList.add('dim');
   curName=x.name;curDur=x.dur||0;enableSave();
   bassData=Array.isArray(x.bass)?x.bass.map(a=>({t:a[0],end:a[1],m:a[2],w:a[3]||0})):null;
-  if(x.sv!==6&&refineStructure(null)&&lastSong)lastSong.pat=lastPat; // songs saved before the bar-based structure
+  if(x.sv!==7&&refineStructure(null)&&lastSong)lastSong.pat=lastPat; // songs saved before the bar-based structure
   buildTabs();
   say(fileMsg,'נטען מהשירים שלי: '+x.name+'. כדי לשמוע אותו, בוחרים שוב את הקובץ.');
   singAdvice();
@@ -1617,7 +1661,7 @@ function sheetPage(d){
     'h1{font:900 34px/1.1 "Frank Ruhl Libre",David,serif;margin:0 0 12px}h2{font:700 21px/1.2 "Frank Ruhl Libre",David,serif;margin:24px 0 6px;border-bottom:2px solid #c9a24a;padding-bottom:4px}h3{font:700 17px "Frank Ruhl Libre",David,serif;margin:0}'+
     '.st{display:flex;flex-wrap:wrap;gap:6px 28px}.st b{font-size:19px}.m{color:var(--mute);font-size:14px}.seq{direction:ltr;text-align:right;font-weight:700;font-size:20px}'+
     '.part{margin-top:12px;break-inside:avoid}.ph1{display:flex;gap:10px;align-items:baseline;break-after:avoid}.cs{direction:ltr;display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:4px;margin-top:4px}.cs span{border:1px solid #d9c6aa;border-radius:4px;text-align:center;font-weight:700;padding:2px}.cs small{display:block;font-weight:400;font-size:11px;color:var(--mute)}'+
-    'sup{color:#8a5a36}.nt{margin:6px 0;padding-inline-start:20px}@media print{.nt{columns:2;font-size:14px}.shp{grid-template-columns:repeat(8,1fr)!important}}'+
+    'sup{color:#8a5a36}.nt{margin:6px 0;padding-inline-start:20px}@media print{h2{break-after:avoid}.shp{break-before:avoid}.nt{columns:2;font-size:14px}.shp{grid-template-columns:repeat(8,1fr)!important}}'+
     '.shp{direction:ltr;display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:12px;margin-top:8px}.shp div{text-align:center;break-inside:avoid}.shp b{font-size:19px}.shp svg{display:block;width:100%}.shp text{font-family:Arial,sans-serif;font-weight:700;text-anchor:middle;fill:#2b1a10}.shp .g{stroke:#7a5f49;stroke-width:1.5}.shp .g[style]{stroke:#2b1a10!important}.shp .d{fill:#5e3a20}.shp .d+text{fill:#fff}'+
     '.br{direction:ltr;display:grid;grid-template-columns:repeat(4,1fr);margin:6px 0;border-left:2px solid var(--ink)}.br b{border-right:2px solid var(--ink);padding:6px 4px;text-align:center;font-size:19px}'+
     '.tabs{direction:ltr}.trow{display:block;width:100%;break-inside:avoid;margin:4px 0}line.st{display:inline;stroke:var(--mute);stroke-width:1}.bl{stroke:var(--ink);stroke-width:1}.sl,.bn{fill:var(--mute);font:500 8px Arial,sans-serif}.hit{fill:none}.ph{display:none}'+
