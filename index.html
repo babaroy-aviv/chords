@@ -1021,13 +1021,15 @@ function barStructure(energyAt){
   /* an opening that is only a longer first round of the verse loop */
   const f=parts[0];if(f.p===1&&f.t.length>1){const o=f.t.slice(1).map(x=>x.b-x.a).sort((a,b)=>a-b)[(f.t.length-1)>>1],ex=f.b-f.a-o;if(ex>0&&ex<=2){const it=[];const x={a:0,b:ex,p:1,t:it,intro:1,like:f.t};it.push(x);types.push(it);f.a=ex;parts.unshift(x);}}
   const rep=types.filter(t=>t.length>1);
-  if(types.length<2||!rep.length)return null;
+  /* one loop all the way, with no louder or softer part: say so, instead of inventing verses */
+  const single=types.filter(t=>t[0].p&&!t[0].intro).sort((a,b)=>b.reduce((q,x)=>q+x.b-x.a,0)-a.reduce((q,x)=>q+x.b-x.a,0))[0];
+  if(!rep.length&&!(single&&single[0].b-single[0].a>=n*0.4))return null;
   /* names */
   const cover=t=>t.reduce((a,x)=>a+x.b-x.a,0),en=t=>t.reduce((a,x)=>a+eOf(x.a,x.b)*(x.b-x.a),0)/cover(t);
   rep.sort((a,b)=>cover(b)-cover(a));
   const main=rep.slice(0,2).sort((a,b)=>a[0].a-b[0].a);
   if(main.length===2){let [v,c]=main;if(energyAt){const ev=en(v),ec=en(c);if(ev>ec*1.15)[v,c]=[c,v];}v.nm='בית';c.nm='פזמון';}
-  else main[0].nm='חלק עיקרי';
+  else (main[0]||single).nm=main[0]?'חלק עיקרי':types.length>1?'הלולאה העיקרית':'כל השיר';
   const ch=types.find(t=>t.nm==='פזמון');
   types.forEach(t=>{if(t.nm)return;const x=t[0],i=parts.indexOf(x);
     if(t.length>1)t.nm=ch&&t.every(y=>{const z=parts[parts.indexOf(y)+1];return z&&z.t===ch;})?'לפני הפזמון':'חלק נוסף';
@@ -1046,7 +1048,11 @@ function barStructure(energyAt){
   types.forEach(t=>{const src=t[0].like||t,len=(t[0].b-t[0].a)*P;
     t.per=t[0].p?t[0].p*P:len;t.bars=barsOf(src,t.per);
     /* a loop of exactly two rounds whose second round ends elsewhere is written out in full */
+    /* a two-bar loop is shown as two bars */
+    if(t.per===4&&t.bars[0]===t.bars[2]&&t.bars[1]===t.bars[3]&&t.bars[0]!==t.bars[1]){t.per=2;t.bars=t.bars.slice(0,2);}
     if(t[0].p===2&&len===4*P){const fb=barsOf(src,len);let d=0,run=0;for(let b=0;b<t.per;b++){run=fb[b]!==fb[b+t.per]?run+1:0;d=Math.max(d,run);}if(d>=2){t.per=len;t.bars=fb;}}});
+  /* when the whole song is one loop, write it from the home chord */
+  if(types.length===1&&lastSong){const t=types[0],home=triName(lastSong.tonic*2+(lastSong.minor?1:0)),i=t.bars.findIndex(b=>b.split(' ')[0]===home);if(i>0)t.bars=t.bars.slice(i).concat(t.bars.slice(0,i));}
   const cnt={},tot={};parts.forEach(x=>tot[x.t.nm]=(tot[x.t.nm]||0)+1);
   const out=parts.map((x,i)=>{const nm=x.t.nm;cnt[nm]=(cnt[nm]||0)+1;const seq=x.t.bars.join(' ').split(' ').filter((c,k,a)=>c!==a[k-1]);
     return {label:nm,nm:nm+(tot[nm]>1?' '+cnt[nm]:''),t:i?Math.max(0,G.origin+ph[x.a]*G.bar):0,ch:seq.join(' → '),bars:x.t.bars,rounds:Math.max(1,Math.round((x.b-x.a)*P/x.t.per))};});
