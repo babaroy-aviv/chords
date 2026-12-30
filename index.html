@@ -141,6 +141,7 @@ border:1px solid var(--brass);border-radius:8px;background:transparent;color:var
 .sn{fill:var(--woodL);font:700 8px Heebo,sans-serif;text-anchor:end}
 .ev.on .fn,.ev.on .cn{fill:var(--brass);font-size:11px}
 .ph{stroke:var(--brass);stroke-width:2}
+.btn:disabled{opacity:.5;cursor:default}
 .stagebtn{margin-top:12px}
 .sthead,.shape,#stClose{display:none}
 .full{position:fixed;inset:0;z-index:20;margin:0;border:0;border-radius:0;padding:10px 14px;display:flex;flex-direction:column;gap:8px;
@@ -199,6 +200,8 @@ overflow-y:auto;background:var(--sbg,#17110d);color:var(--sink,#fff);--ink:var(-
       <p class="chord dim" id="fileChord" aria-live="off">—</p>
       <div class="stats" id="keyline" aria-live="polite"></div>
       <div class="pats" id="filePats" aria-live="polite"></div>
+      <div class="bpmrow"><button class="btn exp" id="expPage" type="button" disabled>הורד דף שיר</button><button class="btn exp" id="expTxt" type="button" disabled>הורד כטקסט</button></div>
+      <p class="hint">דף שיר נפתח בדפדפן ומוכן להדפסה או לשמירה כ-PDF, עם הטאב של הכלי שבחרת למטה. קובץ הטקסט נוח לשליחה.</p>
       <div class="struct" id="struct" hidden><h3>מבנה השיר</h3><p class="note">החלוקה משוערת: לפי התבניות שחוזרות ולפי עוצמת הנגינה. לחיצה על חלק קופצת אליו.</p><div id="secs"></div></div>
       <div class="tl" id="tl"></div>
     </div>
@@ -1116,6 +1119,7 @@ function tabEvents(){
   return fingerBass(bassData,tabInst).map(n=>({t:n.t,end:n.end,name:noteName(n.m),pos:[n.pos]}));
 }
 function buildTabs(){
+  document.querySelectorAll('.exp').forEach(b=>b.disabled=!segs.length);
   if(typeof stageBuild==='function'&&stReady)stageBuild();
   tabCur=-2;tabPhRow=-1;tabEvEls=[];tabRowEls=[];
   if(!segs.length){tabBox.innerHTML='';tabNeck.innerHTML='';tabNow.textContent='—';tabNext.textContent='';say(tabMsg,'קודם מנתחים שיר מקובץ או מהאזנה, והטאב מופיע כאן.');return;}
@@ -1321,6 +1325,55 @@ $('#libImport').addEventListener('change',async e=>{
     if(storeSongs()){renderSongs();say(libMsg,'נטענו '+n+' שירים מהגיבוי.');}
   }catch(err){say(libMsg,'זה לא נראה כמו קובץ גיבוי של השירים.',true);}
 });
+/* ---------- song sheet: the analysis as a printable page or plain text ---------- */
+function sheetData(){
+  const tx=(el,q)=>{const n=el.querySelector(q);return n?n.textContent.trim():'';};
+  const run=[];segs.forEach(g=>{if(g.c<0)return;const n=TEMPL[g.c].name,l=run[run.length-1];if(l&&l.n===n&&g.t-l.end<0.3)l.end=g.end;else run.push({n,t:g.t,end:g.end});});
+  /* each chord goes to the part that holds most of it */
+  const parts=(sections.length?sections:[{nm:'כל השיר',t:0,end:Infinity}]).map(x=>({nm:x.nm,t:x.t,end:x.end,list:[]}));
+  run.forEach(c=>{let b=parts[0],bv=-1;parts.forEach(p=>{const v=Math.min(p.end,c.end)-Math.max(p.t,c.t);if(v>bv){bv=v;b=p;}});b.list.push(c);});
+  return {name:songName.value.trim()||curName||'שיר בלי שם',dur:curDur,
+    stats:[...keyline.querySelectorAll('.stat')].map(e=>[tx(e,'.k'),tx(e,'.v'),tx(e,'.s')]),
+    pats:[...filePats.querySelectorAll('.pat')].filter(e=>e.querySelector('.seq')).map(e=>[tx(e,'.lbl'),tx(e,'.seq'),tx(e,'.cnt')]),
+    parts:parts.filter(p=>p.list.length)};
+}
+const partTime=p=>p.end===Infinity?'':fmt(p.t)+'–'+fmt(p.end);
+function sheetText(d){
+  const L=x=>'\u2066'+x+'\u2069'; // keep chords and times left to right inside Hebrew text
+  const o=[d.name,''];
+  if(d.dur)o.push('אורך: '+L(fmt(d.dur)));
+  d.stats.forEach(s=>o.push(s[0]+': '+L(s[1])+(s[2]?' ('+s[2]+')':'')));
+  if(d.pats.length){o.push('');d.pats.forEach(p=>o.push(p[0]+' ('+p[2]+'):',L(p[1].replace(/ → /g,' - '))));}
+  d.parts.forEach(p=>{o.push('',p.nm+(partTime(p)?' '+L(partTime(p)):''));for(let i=0;i<p.list.length;i+=8)o.push(L(p.list.slice(i,i+8).map(c=>c.n).join(' - ')));});
+  o.push('','הניתוח אוטומטי ומשוער. כדאי לבדוק מול האוזן.');
+  return '\ufeff'+o.join('\r\n')+'\r\n';
+}
+function sheetPage(d){
+  const css='*{box-sizing:border-box}body{--ink:#2b1a10;--mute:#7a5f49;--card:#fff;--woodL:#8a5a36;margin:0 auto;max-width:760px;padding:28px 20px;background:#fff;color:var(--ink);font:16px/1.5 Heebo,Arial,sans-serif}'+
+    'h1{font:900 34px/1.1 "Frank Ruhl Libre",David,serif;margin:0 0 12px}h2{font:700 21px/1.2 "Frank Ruhl Libre",David,serif;margin:24px 0 6px;border-bottom:2px solid #c9a24a;padding-bottom:4px}h3{font:700 17px "Frank Ruhl Libre",David,serif;margin:0}'+
+    '.st{display:flex;flex-wrap:wrap;gap:6px 28px}.st b{font-size:19px}.m{color:var(--mute);font-size:14px}.seq{direction:ltr;text-align:right;font-weight:700;font-size:20px}'+
+    '.part{margin-top:12px;break-inside:avoid}.ph1{display:flex;gap:10px;align-items:baseline;break-after:avoid}.cs{direction:ltr;display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:4px;margin-top:4px}.cs span{border:1px solid #d9c6aa;border-radius:4px;text-align:center;font-weight:700;padding:2px}.cs small{display:block;font-weight:400;font-size:11px;color:var(--mute)}'+
+    '.tabs{direction:ltr}.trow{display:block;width:100%;break-inside:avoid;margin:4px 0}line.st{display:inline;stroke:var(--mute);stroke-width:1}.bl{stroke:var(--ink);stroke-width:1}.sl,.bn{fill:var(--mute);font:500 8px Arial,sans-serif}.hit{fill:none}.ph{display:none}'+
+    '.fn{fill:var(--ink);font:700 10.5px Arial,sans-serif;text-anchor:middle;paint-order:stroke;stroke:#fff;stroke-width:3px}.cn{fill:var(--ink);font:700 9px Arial,sans-serif;text-anchor:middle}.sn{fill:var(--woodL);font:700 8px Arial,sans-serif;text-anchor:end}'+
+    '.pr{min-height:48px;padding:0 20px;font:700 16px Arial,sans-serif;border:0;border-radius:8px;background:#5e3a20;color:#fff;margin-bottom:20px}@media print{.pr{display:none}body{padding:0;max-width:none}.tabs{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}}';
+  const bd=x=>'<bdi dir="ltr">'+esc(x)+'</bdi>';
+  let h='<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>'+esc(d.name)+'</title><style>'+css+'</style></head><body>';
+  h+='<button class="pr" type="button" onclick="print()">הדפס או שמור כ-PDF</button><h1>'+esc(d.name)+'</h1><div class="st">';
+  d.stats.forEach(s=>h+='<div><span class="m">'+esc(s[0])+'</span> <b>'+bd(s[1])+'</b> <span class="m">'+esc(s[2])+'</span></div>');
+  if(d.dur)h+='<div><span class="m">אורך</span> <b>'+bd(fmt(d.dur))+'</b></div>';
+  h+='</div>';
+  if(d.pats.length)h+='<h2>תבניות</h2>'+d.pats.map(p=>'<div class="m">'+esc(p[0])+', '+esc(p[2])+'</div><div class="seq">'+esc(p[1])+'</div>').join('');
+  h+='<h2>אקורדים לפי חלקים</h2>'+d.parts.map(p=>'<div class="part"><div class="ph1"><h3>'+esc(p.nm)+'</h3><span class="m">'+bd(partTime(p))+'</span></div><div class="cs">'+p.list.map(c=>'<span>'+esc(c.n)+'<small>'+fmt(c.t)+'</small></span>').join('')+'</div></div>').join('');
+  if(tabEv.length)h+='<h2>טאב '+TUN[tabInst].name+'</h2><div class="tabs">'+tabBox.innerHTML+'</div>';
+  return h+'<p class="m">הניתוח אוטומטי ומשוער. כדאי לבדוק מול האוזן.</p></body></html>';
+}
+function saveFile(text,type,ext,name){
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:type+';charset=utf-8'}));
+  a.download=(name.replace(/[\\/:*?"<>|\u0000-\u001f]/g,' ').replace(/\s+/g,' ').trim().slice(0,80)||'שיר')+ext;document.body.appendChild(a);a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1000);
+}
+$('#expPage').addEventListener('click',()=>{if(!segs.length)return;const d=sheetData();saveFile(sheetPage(d),'text/html','.html',d.name);});
+$('#expTxt').addEventListener('click',()=>{if(!segs.length)return;const d=sheetData();saveFile(sheetText(d),'text/plain','.txt',d.name);});
 stReady=true;
 renderSongs();
 setInst(tabInst);
