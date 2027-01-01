@@ -137,9 +137,9 @@ border:1px solid var(--brass);border-radius:8px;background:transparent;color:var
 .tabs:empty{display:none}
 .trow{margin:4px 0}.hit{fill:transparent;cursor:pointer}
 .fn{fill:var(--ink);font:700 10.5px Heebo,sans-serif;text-anchor:middle;paint-order:stroke;stroke:var(--card);stroke-width:3px}
-.cn{fill:var(--ink);font:700 9px "Frank Ruhl Libre",serif;text-anchor:middle}
-.sn{fill:var(--woodL);font:700 8px Heebo,sans-serif;text-anchor:end}
-.ev.on .fn,.ev.on .cn{fill:var(--brass);font-size:11px}
+.cn{fill:var(--ink);font-family:Heebo,sans-serif;font-weight:800;text-anchor:start}
+.sn{fill:var(--woodL);font:700 9.5px Heebo,sans-serif;text-anchor:end}
+.ev.on .fn,.ev.on .cn{fill:var(--brass)}
 .ph{stroke:var(--brass);stroke-width:2}
 .btn:disabled{opacity:.5;cursor:default}
 .stagebtn{margin-top:12px}
@@ -148,7 +148,7 @@ border:1px solid var(--brass);border-radius:8px;background:transparent;color:var
 dialog{border:1px solid var(--brass);border-radius:10px;background:var(--card);color:var(--ink);width:min(420px,92vw);padding:18px}dialog::backdrop{background:rgba(0,0,0,.55)}
 .fxf h3{font:700 21px "Frank Ruhl Libre",serif;margin:0}.fxc{display:flex;flex-wrap:wrap;gap:8px;direction:ltr;margin:10px 0}.fxf input{width:100%;min-height:48px;font:700 20px Heebo,sans-serif;border:1px solid var(--brass);border-radius:8px;background:transparent;color:var(--ink);padding:0 12px}.fxf .bpmrow .main{margin:0}
 .fstop{position:fixed;inset-inline:0;bottom:calc(14px + env(safe-area-inset-bottom));margin:0 auto;width:min(220px,60vw);z-index:15;box-shadow:0 6px 20px rgba(0,0,0,.4)}.fstop[hidden]{display:none}
-.sthead,.shape,#stClose{display:none}
+.sthead,.shape,.smap,#stClose{display:none}
 .full{position:fixed;inset:0;z-index:20;margin:0;border:0;border-radius:0;padding:10px 14px;display:flex;flex-direction:column;gap:8px;
 overflow-y:auto;background:var(--sbg,#17110d);color:var(--sink,#fff);--ink:var(--sink,#fff);--mute:var(--sink,#fff);--brass:var(--sink,#fff);max-width:none}
 .full>h2,.full>.lead,.full>.hint,.full>.stagebtn,.full>.tnow{display:none}
@@ -168,6 +168,17 @@ overflow-y:auto;background:var(--sbg,#17110d);color:var(--sink,#fff);--ink:var(-
 .shape .g{stroke:#a8998b;stroke-width:1.5}.shape .d{fill:#ff8a1f}.shape .d+text{fill:#17110d}.shape .nxs{opacity:.75}
 .full .tabs{flex:1 1 150px;min-height:120px;max-height:none}
 .full .main{order:9;position:sticky;bottom:0;background:var(--sink);color:var(--sbg);border-color:var(--sbg)}
+.full.maps .sthead,.full.maps .shape,.full.maps .neck,.full.maps .tnext,.full.maps .msg:not(.err){display:none}
+.full.maps .smap{display:block;flex:1 1 220px;min-height:200px;overflow-y:auto;position:relative;background:#17110d;color:#fff;border-radius:14px;padding:6px}
+.full.maps .tabs{flex:0 0 min(250px,34vh)}
+.mp{border:2px solid transparent;border-radius:10px;padding:6px 8px 8px;cursor:pointer}.mp+.mp{margin-top:2px}
+.mp.on{border-color:#ff8a1f;background:#2b1d12}
+.mh{display:flex;align-items:baseline;gap:10px}.mh b{font:700 20px/1.3 "Frank Ruhl Libre",serif}.mh .rd{font-size:15px;color:#d9c9b6}
+.mh>*{white-space:nowrap}.mh .rd{overflow:hidden;text-overflow:ellipsis}
+.mh .tm{font:800 24px/1.1 Heebo,sans-serif;direction:ltr;color:#f2c46a}
+.mg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;direction:ltr;margin-top:3px}
+.mg span{display:grid;place-items:center;min-height:42px;border-radius:6px;background:#33261b;font:700 24px/1 Heebo,sans-serif;white-space:nowrap}
+.mg .m{font-size:19px}.mg .s{font-size:15px;line-height:1.25;white-space:normal;text-align:center}.mg .now{background:#ff8a1f;color:#17110d}.mg .tl0{grid-column:1/-1;min-height:0;background:none;font-size:14px;font-weight:500;color:#d9c9b6;justify-items:start}
 @media(prefers-reduced-motion:reduce){.meter i{transition:none}}
 </style>
 </head>
@@ -228,6 +239,7 @@ overflow-y:auto;background:var(--sbg,#17110d);color:var(--sink,#fff);--ink:var(-
       </div></div>
       <div class="sthead"><div class="stnow"><span>עכשיו</span><b id="stNow">—</b><span id="stTones"></span></div>
         <div class="stnx"><span>הבא</span><b id="stNext">—</b><strong id="stLeft"></strong></div></div>
+      <div class="smap" id="stMap" role="group" aria-label="מבנה השיר"></div>
       <div class="shape" id="stShape"></div>
       <p class="tnow dim" id="tabNow" aria-live="off">—</p>
       <p class="tnext" id="tabNext"></p>
@@ -761,8 +773,8 @@ function renderTimeline(){tl.innerHTML=segs.map((g,i)=>'<button class="seg'+(g.c
 secsBox.addEventListener('click',e=>{const b=e.target.closest('.sec');if(!b||!player.src)return;autoFollow=true;const x=sections[+b.dataset.s];player.currentTime=x.t+0.01;player.play().catch(()=>{});});
 tl.addEventListener('click',e=>{const b=e.target.closest('.seg');if(!b||!player.src)return;autoFollow=true;const g=segs[+b.dataset.i];player.currentTime=g.t+0.01;player.play().catch(()=>{});});
 /* the page follows the song only until you scroll; pressing play or a chord makes it follow again */
-let autoFollow=true,tabTouch=0;
-const userScroll=e=>{autoFollow=false;if(e.target&&e.target.closest&&e.target.closest('.tabs'))tabTouch=performance.now();};
+let autoFollow=true,tabTouch=0,mapTouch=0,mapRows=null;
+const userScroll=e=>{autoFollow=false;if(e.target&&e.target.closest&&e.target.closest('.tabs'))tabTouch=performance.now();if(e.target&&e.target.closest&&e.target.closest('.smap'))mapTouch=performance.now();};
 addEventListener('wheel',userScroll,{passive:true});addEventListener('touchmove',userScroll,{passive:true});
 addEventListener('mousedown',e=>{if(e.target===document.documentElement)userScroll(e);});
 addEventListener('keydown',e=>{if(['ArrowUp','ArrowDown','PageUp','PageDown','Home','End'].includes(e.key)&&!/^(INPUT|AUDIO)$/.test(e.target.tagName))userScroll(e);});
@@ -1191,7 +1203,7 @@ function barStructure(energyAt){
     x.bars=rt.map(c=>triName(c*2+(min[c]?1:0)));});
   const cnt={},tot={};parts.forEach(x=>{x.nm=x.nm||x.t.nm;tot[x.nm]=(tot[x.nm]||0)+1;});
   const out=parts.map((x,i)=>{const nm=x.nm;cnt[nm]=(cnt[nm]||0)+1;const own=x.bars||x.t.bars,seq=own.join(' ').split(' ').filter((c,k,a)=>c!==a[k-1]);
-    return {label:nm,nm:nm+(tot[nm]>1?' '+cnt[nm]:''),t:i?Math.max(0,G.origin+ph[x.a]*G.bar):0,ch:seq.join(' → '),bars:own.slice(),free:x.free?1:0,notes:x.free?[]:x.t.notes,tail:x.t.tail&&x.extra===x.t.tail.length?x.t.tail:null,gid:x.free?'f'+i:x.t.gid,rounds:x.free?1:Math.max(1,Math.floor(x.size/x.t.per+0.01))};});
+    return {label:nm,nm:nm+(tot[nm]>1?' '+cnt[nm]:''),t:i?Math.max(0,G.origin+ph[x.a]*G.bar):0,sb:ph[x.a],ch:seq.join(' → '),bars:own.slice(),free:x.free?1:0,notes:x.free?[]:x.t.notes,tail:x.t.tail&&x.extra===x.t.tail.length?x.t.tail:null,gid:x.free?'f'+i:x.t.gid,rounds:x.free?1:Math.max(1,Math.floor(x.size/x.t.per+0.01))};});
   out.forEach((x,i)=>x.end=out[i+1]?out[i+1].t:dur);
   return out;
 }
@@ -1244,7 +1256,7 @@ function applyFix(){
   say($('#fixState'),saved?'התיקון נשמר עם השיר.':'התיקון נכנס לדף השיר. כדי שיישמר, לחץ "שמור שיר" למטה.');fixDlg.close();
 }
 function renderSecs(list){
-  sections=list||[];
+  sections=list||[];mapRows=null;
   secsBox.innerHTML=sections.map((x,i)=>'<button class="sec" type="button" data-s="'+i+'" data-k="'+(x.label==='פזמון'?'chorus':'')+'"><b>'+x.nm+'</b><span class="tm">'+fmt(x.t)+'–'+fmt(x.end)+'</span><span class="ch">'+x.ch+'</span></button>').join('');
   secEls=[...secsBox.querySelectorAll('.sec')];
   structBox.hidden=!sections.length;
@@ -1437,7 +1449,7 @@ function buildTabs(){
   const slots=new Map();
   ev.forEach(e=>{const sl=Math.max(0,Math.round((e.t-G.origin)/step));const o=slots.get(sl);if(!o||e.end-e.t>o.end-o.t)slots.set(sl,{...e,sl});});
   tabEv=[...slots.values()].sort((a,b)=>a.sl-b.sl);
-  const T=TUN[tabInst],n=T.open.length,top=tabInst==='guitar'?24:18,gap=13,H=top+(n-1)*gap+10;
+  const T=TUN[tabInst],n=T.open.length,top=tabInst==='guitar'?40:18,gap=13,H=top+(n-1)*gap+10;
   const L=16,BW=162,perRow=2,W=L+BW*perRow+2,rows=Math.ceil(G.bars/perRow);
   const yOf=s=>top+(n-1-s)*gap;
   const secStart=b=>{const t0=G.origin+b*G.bar,t1=t0+G.bar;const x=sections.find(z=>(z.t>=t0-0.2||b===0)&&z.t<t1-0.2);return x?x.nm:'';};
@@ -1451,7 +1463,8 @@ function buildTabs(){
     while(ei<tabEv.length&&Math.floor(tabEv[ei].sl/per)<(r+1)*perRow){
       const e=tabEv[ei],b=Math.floor(e.sl/per),x=L+(b-r*perRow)*BW+6+(e.sl%per)/per*(BW-10);
       s+='<g class="ev" data-e="'+ei+'">';
-      if(tabInst==='guitar')s+='<text class="cn" x="'+x+'" y="'+(top-7)+'">'+e.name+'</text>';
+      if(tabInst==='guitar'){const z=tabEv[ei+1],zb=z?Math.floor(z.sl/per):1e9,room=(zb<(r+1)*perRow?L+(zb-r*perRow)*BW+6+(z.sl%per)/per*(BW-10):W+2)-x-4;
+        s+='<text class="cn" x="'+(x-5)+'" y="'+(top-9)+'" font-size="'+Math.min(21,room/(e.name.length*0.62)).toFixed(1)+'">'+e.name+'</text>';}
       e.pos.forEach(p=>{s+='<text class="fn" x="'+x+'" y="'+(yOf(p.s)+3.5)+'">'+(p.f<0?'x':p.f)+'</text>';});
       s+='</g>';ei++;
     }
@@ -1502,7 +1515,7 @@ function tabFollow(t,force){
   const row=tabRowEls[r];
   if(row){const x=G.L+(b-r*G.perRow+((t-G.origin)/G.bar-b))*G.BW;row.ph.setAttribute('x1',x);row.ph.setAttribute('x2',x);row.ph.setAttribute('visibility','visible');
     // SVG rows have no offsetTop: measure against the box, and keep the playing row at the top so the tab runs with the song
-    if(r!==tabPhRow&&!player.paused&&performance.now()-tabTouch>5000){const top=row.el.getBoundingClientRect().top-tabBox.getBoundingClientRect().top+tabBox.scrollTop;tabBox.scrollTo({top:Math.max(0,top-6),behavior:'smooth'});}}
+    if(r!==tabPhRow&&(!player.paused||tabPanel.classList.contains('full'))&&performance.now()-tabTouch>5000){const top=row.el.getBoundingClientRect().top-tabBox.getBoundingClientRect().top+tabBox.scrollTop;tabBox.scrollTo({top:Math.max(0,top-6),behavior:'smooth'});}}
   tabPhRow=r;
 }
 tabBox.addEventListener('click',e=>{const h=e.target.closest('.hit');if(!h||!player.src||!tabGrid)return;player.currentTime=Math.max(0,tabGrid.origin+(+h.dataset.b)*tabGrid.bar)+0.01;player.play().catch(()=>{});});
@@ -1522,7 +1535,7 @@ const HEB=['דו','דו♯','רה','מי♭','מי','פה','פה♯','סול','�
 const HUE=['#f2b81f','#7d4513','#9c1f24','#5b4a1a','#a8430f','#0c6573','#3d5a1f','#1d4b86','#4a3a8c','#6a2f74','#0d5a46','#7d2550'];
 let stList=[],stKey='',wake=null;
 function stageBuild(){
-  stList=[];stKey='';
+  stList=[];stKey='';mapRows=null;
   segs.forEach(g=>{if(g.c<0)return;const l=stList[stList.length-1];if(l&&l.c===g.c)l.end=g.end;else stList.push({c:g.c,t:g.t+0.19,end:g.end});});
   stBtns.forEach(b=>b.disabled=!stList.length);
 }
@@ -1538,8 +1551,39 @@ function box(name,cls){
   if(cls==='nxs')h+='<text x="81" y="168" font-size="14">הבא</text>';
   return h+'</svg>';
 }
+/* the map: every part of the song in order, what is played in it, how many rounds, and where we are now */
+const stMap=$('#stMap');let mapAt='';
+function mapBuild(){
+  const G=tabGrid,cell=c=>'<span class="'+(c.length>7?'s':c.length>4?'m':'')+'">'+esc(c)+'</span>';
+  const ok=G&&G.real&&sections.length&&sections.every(x=>x.bars&&x.bars.length);mapAt='';
+  tabPanel.classList.toggle('maps',!!sections.length);
+  mapRows=sections.map((x,i)=>{if(!ok)return {x};
+    const size=x.bars.length*(x.rounds||1)+(x.tail?x.tail.length:0),nb=sections[i+1]?Math.round((sections[i+1].t-G.origin)/G.bar):size;
+    return {x,sb:x.sb!=null?x.sb:i?Math.round((x.t-G.origin)/G.bar):Math.min(3,Math.max(0,nb-size))};});
+  stMap.innerHTML=sections.map((x,i)=>'<div class="mp" role="button" tabindex="0" data-s="'+i+'"><div class="mh"><b>'+esc(x.nm)+'</b>'+(x.rounds>1?'<span class="tm">×'+x.rounds+'</span>':'')+'<span class="rd"></span></div><div class="mg">'
+    +(x.bars&&x.bars.length?x.bars:(x.ch||'').split(' → ')).map(cell).join('')+(x.tail?'<span class="tl0">ובסוף עוד:</span>'+x.tail.map(cell).join(''):'')+'</div></div>').join('');
+  [...stMap.children].forEach((el,i)=>{const q=mapRows[i];q.el=el;q.rd=el.querySelector('.rd');q.cells=[...el.querySelectorAll('.mg span:not(.tl0)')];});
+}
+function mapFollow(t){
+  if(!mapRows)mapBuild();if(!mapRows.length)return;
+  let i=0;while(i+1<mapRows.length&&mapRows[i+1].x.t<=t+0.02)i++;
+  const q=mapRows[i],x=q.x,n=x.bars?x.bars.length:0,R=x.rounds||1;let c=-1,rd=0;
+  if(q.sb!=null){const k=Math.floor((t-tabGrid.origin)/tabGrid.bar+0.02)-q.sb;if(k>=0){if(k<n*R||!x.tail)c=k%n;else c=Math.min(n+x.tail.length-1,n+k-n*R);rd=Math.min(R,Math.floor(k/n)+1);}}
+  const key=[i,c,rd].join();if(key===mapAt)return;const old=mapAt.split(',');mapAt=key;
+  stMap.querySelectorAll('.now').forEach(e=>e.classList.remove('now'));if(q.cells[c])q.cells[c].classList.add('now');
+  if(old[0]!==String(i)){mapRows.forEach((z,j)=>{z.el.classList.toggle('on',j===i);if(j===i)z.el.setAttribute('aria-current','true');else z.el.removeAttribute('aria-current');z.rd.textContent='';});}
+  const nx=mapRows[i+1];q.rd.textContent=R>1&&rd?(rd<R?'סיבוב '+rd+' מתוך '+R:'סיבוב אחרון'+(nx?', ואז '+nx.x.nm:'')):nx?'ואז '+nx.x.nm:'';
+  if(performance.now()-mapTouch<5000&&!player.paused)return;
+  /* the part being played sits at the top, so the next ones are always in sight; in a long part the playing line is kept in view */
+  const y=e=>e.getBoundingClientRect().top-stMap.getBoundingClientRect().top+stMap.scrollTop;let to=y(q.el)-6;
+  if(q.cells[c]){const b=y(q.cells[c])+q.cells[c].offsetHeight*2+12;if(b-to>stMap.clientHeight)to=b-stMap.clientHeight;}
+  if(Math.abs(stMap.scrollTop-to)>2)stMap.scrollTo({top:Math.max(0,to),behavior:old[0]===''?'auto':'smooth'});
+}
+const mapGo=e=>{const b=e.target.closest('.mp');if(!b||!player.src)return;const i=+b.dataset.s,q=mapRows[i];mapTouch=0;player.currentTime=Math.max(0,q.sb!=null?tabGrid.origin+q.sb*tabGrid.bar:q.x.t)+0.03;player.play().catch(()=>{});};
+stMap.addEventListener('click',mapGo);stMap.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();mapGo(e);}});
 function stageFollow(t){
   if(!stList.length||!tabPanel.classList.contains('full'))return;
+  mapFollow(t);
   let i=-1;while(i+1<stList.length&&stList[i+1].t<=t+0.02)i++;
   const c=stList[Math.max(i,0)],n=stList[i+1]&&i>=0?stList[i+1]:stList[1],beat=60/(lastTempo||120);
   const left=n?Math.max(1,Math.ceil((n.t-t)/beat-0.05)):0,key=[i,left,tabInst].join();if(key===stKey)return;
@@ -1665,7 +1709,7 @@ function sheetPage(d){
     '.shp{direction:ltr;display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:12px;margin-top:8px}.shp div{text-align:center;break-inside:avoid}.shp b{font-size:19px}.shp svg{display:block;width:100%}.shp text{font-family:Arial,sans-serif;font-weight:700;text-anchor:middle;fill:#2b1a10}.shp .g{stroke:#7a5f49;stroke-width:1.5}.shp .g[style]{stroke:#2b1a10!important}.shp .d{fill:#5e3a20}.shp .d+text{fill:#fff}'+
     '.br{direction:ltr;display:grid;grid-template-columns:repeat(4,1fr);margin:6px 0;border-left:2px solid var(--ink)}.br b{border-right:2px solid var(--ink);padding:6px 4px;text-align:center;font-size:19px}'+
     '.tabs{direction:ltr}.trow{display:block;width:100%;break-inside:avoid;margin:4px 0}line.st{display:inline;stroke:var(--mute);stroke-width:1}.bl{stroke:var(--ink);stroke-width:1}.sl,.bn{fill:var(--mute);font:500 8px Arial,sans-serif}.hit{fill:none}.ph{display:none}'+
-    '.fn{fill:var(--ink);font:700 10.5px Arial,sans-serif;text-anchor:middle;paint-order:stroke;stroke:#fff;stroke-width:3px}.cn{fill:var(--ink);font:700 9px Arial,sans-serif;text-anchor:middle}.sn{fill:var(--woodL);font:700 8px Arial,sans-serif;text-anchor:end}'+
+    '.fn{fill:var(--ink);font:700 10.5px Arial,sans-serif;text-anchor:middle;paint-order:stroke;stroke:#fff;stroke-width:3px}.cn{fill:var(--ink);font-family:Arial,sans-serif;font-weight:700;text-anchor:start}.sn{fill:var(--woodL);font:700 9.5px Arial,sans-serif;text-anchor:end}'+
     '.pr{min-height:48px;padding:0 20px;font:700 16px Arial,sans-serif;border:0;border-radius:8px;background:#5e3a20;color:#fff;margin-bottom:20px}@media print{.pr{display:none}body{padding:0;max-width:none}.tabs{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}}';
   const bd=x=>'<bdi dir="ltr">'+esc(x)+'</bdi>';
   let h='<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>'+esc(d.name)+'</title><style>'+css+'</style></head><body>';
