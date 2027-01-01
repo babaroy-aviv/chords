@@ -1695,6 +1695,34 @@ stReady=true;
 renderFix();
 renderSongs();
 setInst(tabInst);
+
+/* ---------- a song sent from my player (/nagan) ---------- */
+// הנגן שם את השיר במסד 'nagan' תחת 'tochords', ופותח את הדף עם #nagan. לוקחים אותו, מוחקים משם ומנתחים.
+async function takeFromPlayer(){
+  const d=await new Promise((ok,no)=>{const r=indexedDB.open('nagan');r.onupgradeneeded=()=>{r.transaction.abort();};r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error);});
+  try{return await new Promise((ok,no)=>{const t=d.transaction('kv','readwrite'),s=t.objectStore('kv');let x;s.get('tochords').onsuccess=e=>{x=e.target.result;s.delete('tochords');};t.oncomplete=()=>ok(x);t.onerror=()=>no(t.error);});}
+  finally{d.close();}
+}
+async function fromPlayer(){
+  if(location.hash!=='#nagan')return;
+  history.replaceState(null,'',location.pathname+location.search);
+  const bk=$('.back');bk.textContent='חזרה לנגן';bk.href='../nagan/';
+  let x;try{x=await takeFromPlayer();}catch(e){}
+  if(!x||!x.blob){say(fileMsg,'השיר לא הגיע מהנגן. חוזרים לנגן ולוחצים שוב על "אקורדים".',true);return;}
+  $('#hFile').scrollIntoView({block:'start'});
+  const had=songs.find(g=>g.name===x.name);
+  if(had){ // כבר נותח ונשמר, עם התיקונים: לא מנתחים שוב, רק מחברים את השמע
+    loadSong(had);objUrl=URL.createObjectURL(x.blob);player.src=objUrl;player.classList.add('on');fileLabel.textContent=x.name;tabPlayState();
+    say(fileMsg,'נטען מהשירים שלי, עם השמע מהנגן.');
+  }else{
+    await analyseFile(new File([x.blob],x.name+'.mp3',{type:x.blob.type}));
+    if(!segs.length)return;
+    saveBtn.click();
+  }
+  if(x.at>1)player.addEventListener('loadedmetadata',()=>{if(x.at<player.duration-5)player.currentTime=x.at;},{once:true});
+  if(stList.length&&!stBtns[0].disabled){location.hash='play';stageShow();}
+}
+fromPlayer();
 }
 </script>
 </body>
