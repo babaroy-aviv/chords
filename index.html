@@ -991,13 +991,13 @@ function barStructure(energyAt){
   if(!lastTempo)return null;
   const chs=segs.filter(g=>g.c>=0);if(chs.length<8)return null;
   const dur=Math.max(curDur||0,segs[segs.length-1].end),first=bassData&&bassData.length?bassData[0].t:chs[0].t+0.19;
-  const G=makeGrid(dur,first),half=G.bar/2,NB=Math.ceil((dur-G.origin)/G.bar-0.25);
+  const G=makeGrid(dur,first),half=G.bar/2,NB=Math.ceil(G.B(dur)-0.25);
   if(NB<16||NB>600)return null;
   const B=[...Array(NB*2)].map(()=>new Float32Array(12));
   /* votes of each half bar for the 24 plain chords. The bass is kept aside: it may only choose between chords that were heard */
   const V=[];
   for(let k=0;k<NB*2;k++){
-    const v=new Float32Array(24),t0=G.origin+k*half,t1=t0+half;
+    const v=new Float32Array(24),t0=G.T(k/2),t1=G.T((k+1)/2);
     segs.forEach(g=>{if(g.c<0)return;const d=Math.min(t1,g.end+0.19)-Math.max(t0,g.t+0.19);if(d<=0)return;const q=KIND_OF[g.c],m=/^m(?!aj)/.test(q.kind)?1:0;v[q.root*2+m]+=d/half;});
     if(bassData)bassData.forEach(n=>{const d=Math.min(t1,n.end)-Math.max(t0,n.t);if(d>0)B[k][n.m%12]+=d/half;});
     V.push(v);
@@ -1082,7 +1082,7 @@ function barStructure(energyAt){
   }
   gaps.forEach(([a,b])=>parts.push({a,b,p:0}));parts.sort((x,y)=>x.a-y.a);
   /* one loop through a long stretch: split it where the playing gets louder */
-  const eOf=(a,b)=>energyAt?energyAt([Math.max(0,G.origin+ph[a]*G.bar),G.origin+(ph[b-1]+pl[b-1])*G.bar]):0;
+  const eOf=(a,b)=>energyAt?energyAt([Math.max(0,G.T(ph[a])),G.T(ph[b-1]+pl[b-1])]):0;
   if(energyAt)parts=parts.flatMap(x=>{const len=x.b-x.a;if(!x.p||len<6)return [x];
     const e=[];for(let i=x.a;i<x.b;i++)e.push(eOf(i,i+1));const lo=Math.min(...e),hi=Math.max(...e);if(!(hi>0)||(hi-lo)/hi<0.2)return [x];
     const th=(lo+hi)/2,cut=[];e.forEach((v,i)=>{const h=v>=th?1:0,l=cut[cut.length-1];if(l&&l.h===h)l.b++;else cut.push({a:x.a+i,b:x.a+i+1,p:1,h});});
@@ -1152,8 +1152,8 @@ function barStructure(energyAt){
   const colour=(bars,src,per)=>bars.forEach((x,b)=>{
     const m=x.c.match(/^([A-G][#b]?)(m?)$/);if(!m)return;
     const root=[...Array(12).keys()].find(i=>noteSp(i)===m[1]),c=new Float32Array(12),dt=songChroma.dt;let nf=0,rounds=0;
-    src.forEach(y=>y.list.forEach((bar,n)=>{if(n%per!==b)return;rounds++;const t0=G.origin+bar*G.bar;
-      for(let f=Math.max(0,Math.ceil((t0+0.05)/dt));f<songChroma.chs.length&&f*dt+0.37<t0+G.bar;f++){const h=songChroma.chs[f];let q=0;for(let i=0;i<12;i++)q+=h[i];if(q>0){nf++;for(let i=0;i<12;i++)c[i]+=h[i]/q;}}}));
+    src.forEach(y=>y.list.forEach((bar,n)=>{if(n%per!==b)return;rounds++;const t0=G.T(bar),t1=G.T(bar+1);
+      for(let f=Math.max(0,Math.ceil((t0+0.05)/dt));f<songChroma.chs.length&&f*dt+0.37<t1;f++){const h=songChroma.chs[f];let q=0;for(let i=0;i<12;i++)q+=h[i];if(q>0){nf++;for(let i=0;i<12;i++)c[i]+=h[i]/q;}}}));
     if(!nf)return;
     const top=Math.max(...c),v=i=>c[(root+i)%12]/top,all=c.reduce((a,z)=>a+z,0)/top;let min=!!m[2];
     if(min&&v(4)>1.5*v(3)&&v(4)>0.2)min=false;else if(!min&&v(3)>1.5*v(4)&&v(3)>0.3)min=true;
@@ -1198,12 +1198,12 @@ function barStructure(energyAt){
     /* a single bar between two equal ones is a passing sound */
     for(let i=1;i<rt.length-1;i++)if(rt[i-1]===rt[i+1])rt[i]=rt[i-1];
     const min={};keep.forEach(c=>{let mi=0,ma=0;rt.forEach((z,i)=>{if(z!==c)return;for(let k=bars[i]*2;k<bars[i]*2+2;k++){ma+=V[k][c*2];mi+=V[k][c*2+1];}});min[c]=mi>ma;
-      if(songChroma){const h=new Float32Array(12);rt.forEach((z,i)=>{if(z!==c)return;const t0=G.origin+bars[i]*G.bar;for(let f=Math.max(0,Math.ceil(t0/songChroma.dt));f<songChroma.chs.length&&f*songChroma.dt<t0+G.bar;f++){let q=0;const y=songChroma.chs[f];for(let j=0;j<12;j++)q+=y[j];if(q>0)for(let j=0;j<12;j++)h[j]+=y[j]/q;}});
+      if(songChroma){const h=new Float32Array(12);rt.forEach((z,i)=>{if(z!==c)return;const t0=G.T(bars[i]),t1=G.T(bars[i]+1);for(let f=Math.max(0,Math.ceil(t0/songChroma.dt));f<songChroma.chs.length&&f*songChroma.dt<t1;f++){let q=0;const y=songChroma.chs[f];for(let j=0;j<12;j++)q+=y[j];if(q>0)for(let j=0;j<12;j++)h[j]+=y[j]/q;}});
         const a=h[(c+3)%12],b=h[(c+4)%12];if(a>1.25*b)min[c]=true;else if(b>1.25*a)min[c]=false;window.DBG&&DBG.push(['free',c,...[...h].map(z=>(z/Math.max(...h)).toFixed(2))]);}});
     x.bars=rt.map(c=>triName(c*2+(min[c]?1:0)));});
   const cnt={},tot={};parts.forEach(x=>{x.nm=x.nm||x.t.nm;tot[x.nm]=(tot[x.nm]||0)+1;});
   const out=parts.map((x,i)=>{const nm=x.nm;cnt[nm]=(cnt[nm]||0)+1;const own=x.bars||x.t.bars,seq=own.join(' ').split(' ').filter((c,k,a)=>c!==a[k-1]);
-    return {label:nm,nm:nm+(tot[nm]>1?' '+cnt[nm]:''),t:i?Math.max(0,G.origin+ph[x.a]*G.bar):0,sb:ph[x.a],ch:seq.join(' → '),bars:own.slice(),free:x.free?1:0,notes:x.free?[]:x.t.notes,tail:x.t.tail&&x.extra===x.t.tail.length?x.t.tail:null,gid:x.free?'f'+i:x.t.gid,rounds:x.free?1:Math.max(1,Math.floor(x.size/x.t.per+0.01))};});
+    return {label:nm,nm:nm+(tot[nm]>1?' '+cnt[nm]:''),t:i?Math.max(0,G.T(ph[x.a])):0,sb:ph[x.a],ch:seq.join(' → '),bars:own.slice(),free:x.free?1:0,notes:x.free?[]:x.t.notes,tail:x.t.tail&&x.extra===x.t.tail.length?x.t.tail:null,gid:x.free?'f'+i:x.t.gid,rounds:x.free?1:Math.max(1,Math.floor(x.size/x.t.per+0.01))};});
   out.forEach((x,i)=>x.end=out[i+1]?out[i+1].t:dur);
   return out;
 }
@@ -1252,7 +1252,7 @@ function applyFix(){
     x.ch=x.bars.join(' ').split(' ').filter((c,k,a)=>c!==a[k-1]).join(' → ');});
   renderSecs(sections);showPats(sections);if(lastSong){lastSong.pat=lastPat;singAdvice();}
   const s=songs.find(x=>x.name===curName);let saved=false;
-  if(s&&s.segs.length===segs.length){s.sections=sections;s.pats=filePats.innerHTML;s.key=lastSong;s.sv=7;saved=storeSongs();}
+  if(s&&s.segs.length===segs.length){s.sections=sections;s.pats=filePats.innerHTML;s.key=lastSong;s.sv=8;saved=storeSongs();}
   say($('#fixState'),saved?'התיקון נשמר עם השיר.':'התיקון נכנס לדף השיר. כדי שיישמר, לחץ "שמור שיר" למטה.');fixDlg.close();
 }
 function renderSecs(list){
@@ -1376,7 +1376,33 @@ function makeGrid(dur,first){
     if(bassData){let r=0,n0=0;bassData.forEach(n=>{if(n.m%12===rootAt(n.t)){r+=Math.cos(2*Math.PI*(n.t-c)/bar);n0++;}});s+=n0?0.3*Math.max(4,ch.length)*r/n0:0;}
     if(s>bv){bv=s;c0=c;}}
   let origin=((c0%bar)+bar)%bar;while(origin>first+0.15)origin-=bar;
-  return {beat,bar,origin,bars:Math.max(1,Math.ceil((dur-origin)/bar)),real:!!lastTempo};
+  /* chord changes are seen a little late. The bass plays the new root right on time, so it tells how late */
+  let lag=0;if(bassData){const ls=[];segs.forEach((g,i)=>{if(g.c<0||!i)return;const n=bassData.find(n=>n.m%12===KIND_OF[g.c].root&&Math.abs(g.t+0.19-n.t)<0.75*beat);if(n)ls.push(g.t+0.19-n.t);});
+    if(ls.length>7){ls.sort((a,b)=>a-b);lag=Math.max(-0.1,Math.min(0.35,ls[ls.length>>1]));}}
+  const tb=lastTempo&&ch.length>12?bendGrid(dur,first,bar,origin,ch.map(t=>t-lag),ons,ws,bassData?bassData.filter(n=>n.m%12===rootAt(n.t)).map(n=>n.t):[]):null;
+  const n=tb?tb.length-1:0;
+  /* T: bar number to seconds. B: seconds to bar number. Both may be fractions */
+  const T=x=>{if(!tb)return origin+x*bar;if(x<=0)return tb[0]+x*bar;if(x>=n)return tb[n]+(x-n)*bar;const k=Math.floor(x);return tb[k]+(x-k)*(tb[k+1]-tb[k]);};
+  const B=t=>{if(!tb)return (t-origin)/bar;if(t<=tb[0])return (t-tb[0])/bar;if(t>=tb[n])return n+(t-tb[n])/bar;let lo=0,hi=n-1;while(lo<hi){const m=(lo+hi+1)>>1;if(tb[m]<=t)lo=m;else hi=m-1;}return lo+(t-tb[lo])/(tb[lo+1]-tb[lo]);};
+  return {beat,bar,origin:T(0),T,B,bars:Math.max(1,Math.ceil(B(dur)-0.001)),real:!!lastTempo};
+}
+/* players speed up and slow down, and a song may hold one short bar. Let every bar line find its own place: best path over all
+   possible bar starts, where each start is scored by the same clues that set the downbeat */
+function bendGrid(dur,first,bar,origin,ch,ons,ws,roots){
+  const U=32,st=bar/U,OFF=U,F=Math.ceil(dur/st)+OFF+1,S=new Float32Array(F);
+  const add=(ts,w,per)=>ts.forEach((t,i)=>{const k=typeof w==='number'?w:w[i],hi=Math.min(F-1,Math.floor(t/st+2)+OFF);for(let p=Math.max(0,hi-U+1);p<=hi;p++)S[p]+=k*Math.cos(2*Math.PI*(t-(p-OFF)*st)/per);});
+  const C=Math.max(4,ch.length),wt=ws.reduce((a,b)=>a+b,0);
+  add(ch,1,bar);if(wt)add(ons,ws.map(w=>0.25*C*w/wt),bar/4);if(roots.length)add(roots,0.3*C/roots.length,bar);
+  const steps=[[32,0],[31,0.08],[33,0.08],[30,0.32],[34,0.32],[16,6],[48,6],[24,8],[40,8]];
+  const best=new Float32Array(F+48).fill(-1e9),from=new Uint8Array(F+48),p0=origin/st+OFF;
+  for(let p=Math.max(0,Math.floor((first+0.15)/st)+OFF-U+1);p<=Math.floor((first+0.15)/st)+OFF&&p<F;p++)best[p]=-0.05*Math.min(Math.abs(p-p0),U-Math.abs(p-p0));
+  for(let p=0;p<F;p++){if(best[p]<-1e8)continue;const v=best[p]+S[p];steps.forEach(([d,c])=>{if(v-c>best[p+d]){best[p+d]=v-c;from[p+d]=d;}});}
+  let e=-1,ev=-1e9;for(let p=F-1;p<F+48;p++)if(best[p]>ev){ev=best[p];e=p;}
+  if(e<0)return null;
+  const q=[e];while(from[e]){e-=from[e];q.unshift(e);}
+  while(q.length>2&&(q[1]-OFF)*st<=first+bar*0.15)q.shift();
+  const odd=k=>k<0||k>=q.length-1||Math.abs(q[k+1]-q[k]-U)>2;
+  return q.map((p,k)=>{let a=p,c=1;for(let j=1;j<=2&&!odd(k+j-1);j++){a+=q[k+j]-j*U;c++;}for(let j=1;j<=2&&!odd(k-j);j++){a+=q[k-j]+j*U;c++;}return (a/c-OFF)*st;});
 }
 
 /* bass fingering: Viterbi over every string and fret, cheapest hand movement wins */
@@ -1447,12 +1473,12 @@ function buildTabs(){
   const G=tabGrid=makeGrid(dur,first),step=tabInst==='guitar'?G.beat:G.beat/4,per=G.bar/step;
   // snap to the grid; when two events land on the same slot keep the longer one
   const slots=new Map();
-  ev.forEach(e=>{const sl=Math.max(0,Math.round((e.t-G.origin)/step));const o=slots.get(sl);if(!o||e.end-e.t>o.end-o.t)slots.set(sl,{...e,sl});});
+  ev.forEach(e=>{const sl=Math.max(0,Math.round(G.B(e.t)*per));const o=slots.get(sl);if(!o||e.end-e.t>o.end-o.t)slots.set(sl,{...e,sl});});
   tabEv=[...slots.values()].sort((a,b)=>a.sl-b.sl);
   const T=TUN[tabInst],n=T.open.length,top=tabInst==='guitar'?40:18,gap=13,H=top+(n-1)*gap+10;
   const L=16,BW=162,perRow=2,W=L+BW*perRow+2,rows=Math.ceil(G.bars/perRow);
   const yOf=s=>top+(n-1-s)*gap;
-  const secStart=b=>{const t0=G.origin+b*G.bar,t1=t0+G.bar;const x=sections.find(z=>(z.t>=t0-0.2||b===0)&&z.t<t1-0.2);return x?x.nm:'';};
+  const secStart=b=>{const t0=G.T(b),t1=G.T(b+1);const x=sections.find(z=>(z.t>=t0-0.2||b===0)&&z.t<t1-0.2);return x?x.nm:'';};
   let html='',ei=0;
   for(let r=0;r<rows;r++){
     let s='<svg class="trow" data-r="'+r+'" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="תיבות '+(r*perRow+1)+' עד '+Math.min(G.bars,(r+1)*perRow)+'">';
@@ -1510,15 +1536,15 @@ function tabFollow(t,force){
     tabNext.innerHTML=[e&&!g?where(e):'',nx?'הבא: '+LT(nx.name)+(g?'':' ('+where(nx)+')'):''].filter(Boolean).join(' · ');
     drawNeck(e,nx);
   }
-  const G=tabGrid,b=Math.floor((t-G.origin)/G.bar),r=Math.floor(b/G.perRow);
+  const G=tabGrid,q=G.B(t),b=Math.floor(q),r=Math.floor(b/G.perRow);
   if(r!==tabPhRow&&tabRowEls[tabPhRow])tabRowEls[tabPhRow].ph.setAttribute('visibility','hidden');
   const row=tabRowEls[r];
-  if(row){const x=G.L+(b-r*G.perRow+((t-G.origin)/G.bar-b))*G.BW;row.ph.setAttribute('x1',x);row.ph.setAttribute('x2',x);row.ph.setAttribute('visibility','visible');
+  if(row){const x=G.L+(q-r*G.perRow)*G.BW;row.ph.setAttribute('x1',x);row.ph.setAttribute('x2',x);row.ph.setAttribute('visibility','visible');
     // SVG rows have no offsetTop: measure against the box, and keep the playing row at the top so the tab runs with the song
     if(r!==tabPhRow&&(!player.paused||tabPanel.classList.contains('full'))&&performance.now()-tabTouch>5000){const top=row.el.getBoundingClientRect().top-tabBox.getBoundingClientRect().top+tabBox.scrollTop;tabBox.scrollTo({top:Math.max(0,top-6),behavior:'smooth'});}}
   tabPhRow=r;
 }
-tabBox.addEventListener('click',e=>{const h=e.target.closest('.hit');if(!h||!player.src||!tabGrid)return;player.currentTime=Math.max(0,tabGrid.origin+(+h.dataset.b)*tabGrid.bar)+0.01;player.play().catch(()=>{});});
+tabBox.addEventListener('click',e=>{const h=e.target.closest('.hit');if(!h||!player.src||!tabGrid)return;player.currentTime=Math.max(0,tabGrid.T(+h.dataset.b))+0.01;player.play().catch(()=>{});});
 /* while you watch the tabs, the page stays put; play and pause from here too */
 const tabPanel=$('#hTabs').parentElement,tabPlay=$('#tabPlay');
 function tabsInView(){const r=tabPanel.getBoundingClientRect();return r.top<innerHeight&&r.bottom>0;}
@@ -1558,8 +1584,8 @@ function mapBuild(){
   const ok=G&&G.real&&sections.length&&sections.every(x=>x.bars&&x.bars.length);mapAt='';
   tabPanel.classList.toggle('maps',!!sections.length);
   mapRows=sections.map((x,i)=>{if(!ok)return {x};
-    const size=x.bars.length*(x.rounds||1)+(x.tail?x.tail.length:0),nb=sections[i+1]?Math.round((sections[i+1].t-G.origin)/G.bar):size;
-    return {x,sb:x.sb!=null?x.sb:i?Math.round((x.t-G.origin)/G.bar):Math.min(3,Math.max(0,nb-size))};});
+    const size=x.bars.length*(x.rounds||1)+(x.tail?x.tail.length:0),nb=sections[i+1]?Math.round(G.B(sections[i+1].t)):size;
+    return {x,sb:x.sb!=null?x.sb:i?Math.round(G.B(x.t)):Math.min(3,Math.max(0,nb-size))};});
   stMap.innerHTML=sections.map((x,i)=>'<div class="mp" role="button" tabindex="0" data-s="'+i+'"><div class="mh"><b>'+esc(x.nm)+'</b>'+(x.rounds>1?'<span class="tm">×'+x.rounds+'</span>':'')+'<span class="rd"></span></div><div class="mg">'
     +(x.bars&&x.bars.length?x.bars:(x.ch||'').split(' → ')).map(cell).join('')+(x.tail?'<span class="tl0">ובסוף עוד:</span>'+x.tail.map(cell).join(''):'')+'</div></div>').join('');
   [...stMap.children].forEach((el,i)=>{const q=mapRows[i];q.el=el;q.rd=el.querySelector('.rd');q.cells=[...el.querySelectorAll('.mg span:not(.tl0)')];});
@@ -1579,13 +1605,15 @@ function mapSync(){
     const from=ex.length;
     for(let k=0;k<R;k++){q.x.bars.forEach((b,c)=>put(b,c,k+1));ex[ex.length-1].brk=1;}
     (q.x.tail||[]).forEach((b,j)=>put(b,n+j,R));ex[ex.length-1].brk=2;
-    ex[from].want=(G.origin+q.sb*G.bar)/stp;});
+    /* a part may run on for a few bars of one more round */
+    if(!q.x.tail&&!q.x.free&&n<=8&&i<mapRows.length-1)q.x.bars.forEach((b,c)=>{put(b,c,R+1);ex[ex.length-1].opt=1;});ex[ex.length-1].last=1;
+    ex[from].want=(i?q.x.t:G.T(q.sb))/stp;});
   const N=ex.length;if(N*F>4e6)return;
   /* how well each expected chord fits what was heard, as running sums */
   const heard=new Array(F).fill(null);stList.forEach(g=>{const z=triOf(TEMPL[g.c].name);for(let f=Math.max(0,Math.round(g.t/stp)),e=Math.min(F,Math.round((g.end+0.19)/stp));f<e;f++)heard[f]=z;});
   const sums=new Map(),sumFor=c=>{const k=c?c.n.join():'';let v=sums.get(k);if(!v){v=new Float32Array(F+1);for(let f=0;f<F;f++){const h=heard[f];let p=0.3;if(c&&h){const o=c.n.filter(z=>h.n.includes(z)).length;p=o===3?1:c.r===h.r?0.8:o===2?0.45:0;}v[f+1]=v[f]+p;}sums.set(k,v);}return v;};
   /* score[f]: best way to have finished the half bars so far exactly at step f */
-  const bk=[];let cur=new Float32Array(F+1);for(let f=0;f<=F;f++)cur[f]=-0.02*Math.abs(f-ex[0].want);
+  const bk=[],ends=[],jump=[];let cur=new Float32Array(F+1);for(let f=0;f<=F;f++)cur[f]=-0.02*Math.abs(f-ex[0].want);
   let best=-1e9,bN=0,bF=0;
   for(let n=0;n<N;n++){const e=ex[n],S=sumFor(e.ch),nx=new Float32Array(F+1).fill(-1e9),b=new Uint8Array(F+1),most=e.brk?D+48:2*D;
     for(let f=4;f<=F;f++)for(let d=4;d<=most&&d<=f;d++){const p=cur[f-d];if(p<-1e8)continue;
@@ -1593,19 +1621,23 @@ function mapSync(){
       if(off>6&&e.brk){const u=p+S[f]-S[f-d]-(e.brk===2?3:5)-0.45*off-0.3*Math.min(off%16,16-off%16);v=off>D?u:Math.max(u,v);}
       if(n&&e.want!=null)v-=0.02*Math.max(0,Math.abs(f-d-e.want)-16);
       if(v>nx[f]){nx[f]=v;b[f]=d;}}
-    bk.push(b);cur=nx;
+    bk.push(b);ends[n]=nx;cur=nx;
+    /* a part may end early or late: leave out whole rounds, or stop inside the extra one, at a price */
+    if(n+1<N&&e.last){const J=new Int32Array(F+1).fill(n);if(e.opt)cur=nx.map(v=>v-4.5);else cur=nx.slice();let sk=0;for(let m=n-1;m>=0&&ex[m].i===e.i;m--){const x=ex[m],c=x.opt?4:x.brk===2?0:x.brk===1?7+3*sk++:-1;if(c<0)continue;const z=ends[m];for(let f=0;f<=F;f++){const v=z[f]-c;if(v>cur[f]){cur[f]=v;J[f]=m;}}}jump[n]=J;}
     /* the recording may end before the map does */
     if(n>N-33)for(let f=Math.max(0,F-24);f<=F;f++){const v=cur[f]-(N-1-n)*1.5-(F-f)*0.3;if(v>best){best=v;bN=n;bF=f;}}}
   if(best<-1e8){for(let f=0;f<=F;f++)if(cur[f]-(F-f)*0.3>best){best=cur[f]-(F-f)*0.3;bN=N-1;bF=f;}}
   if(best<-1e8)return;
-  const at=new Array(bN+1);for(let n=bN,f=bF;n>=0;n--){f-=bk[n][f];at[n]=f*stp;}
+  const at=new Array(bN+1),skip=new Set();for(let n=bN,f=bF;n>=0;){f-=bk[n][f];at[n]=f*stp;const m=n&&jump[n-1]?jump[n-1][f]:n-1;for(let z=n-1;z>m;z--){at[z]=f*stp;skip.add(z);}n=m;}
   /* where the chord really changes, start at the very moment the tab lights it */
   const same=(a,b)=>a&&b&&a.r===b.r;
-  for(let n=0;n<=bN;n++){if(n&&same(ex[n].ch,ex[n-1].ch))continue;let w=null,wd=G.beat;
+  for(let n=0;n<=bN;n++){if(skip.has(n)||n&&same(ex[n].ch,ex[n-1].ch))continue;let w=null,wd=G.beat;
     stList.forEach(g=>{const d=Math.abs(g.t-at[n]);if(d<wd&&same(triOf(TEMPL[g.c].name),ex[n].ch)){wd=d;w=g.t;}});
     if(w!=null&&(!n||w>at[n-1]+0.1)&&(n===bN||w<at[n+1]-0.1))at[n]=w;}
-  for(let n=0;n<=bN;n++)if(!ex[n].h)mapTl.push({t:at[n],i:ex[n].i,c:ex[n].c,rd:ex[n].rd});
-  mapRows.forEach((q,i)=>{const z=mapTl.find(e=>e.i===i);q.at=z?z.t:null;});
+  for(let n=0;n<=bN;n++)if(!ex[n].h&&!skip.has(n))mapTl.push({t:at[n],i:ex[n].i,c:ex[n].c,rd:ex[n].rd});
+  mapRows.forEach((q,i)=>{const z=mapTl.find(e=>e.i===i);q.at=z?z.t:null;
+    /* say how many rounds are really played */
+    if(z&&i<ex[bN].i){const R=q.x.rounds||1,me=mapTl.filter(e=>e.i===i),more=me.filter(e=>e.rd>R).length;q.R=more===q.x.bars.length?R+1:Math.min(R,Math.max(...me.map(e=>e.rd)));const m=q.el.querySelector('.tm');if(m){if(q.R>1)m.textContent='×'+q.R;else m.remove();}}});
 }
 function mapFollow(t){
   if(!mapRows){mapBuild();mapSync();}if(!mapRows.length)return;
@@ -1613,11 +1645,11 @@ function mapFollow(t){
   if(mapTl.length){let lo=0,hi=mapTl.length-1,k=-1;while(lo<=hi){const m=(lo+hi)>>1;if(mapTl[m].t<=t+0.02){k=m;lo=m+1;}else hi=m-1;}
     if(k>=0)({i,c,rd}=mapTl[k]);}
   else while(i+1<mapRows.length&&mapRows[i+1].x.t<=t+0.02)i++;
-  const q=mapRows[i],x=q.x,R=x.rounds||1;
+  const q=mapRows[i],x=q.x,R=q.R||x.rounds||1;
   const key=[i,c,rd].join();if(key===mapAt)return;const old=mapAt.split(',');mapAt=key;
   stMap.querySelectorAll('.now').forEach(e=>e.classList.remove('now'));if(q.cells[c])q.cells[c].classList.add('now');
   if(old[0]!==String(i)){mapRows.forEach((z,j)=>{z.el.classList.toggle('on',j===i);if(j===i)z.el.setAttribute('aria-current','true');else z.el.removeAttribute('aria-current');z.rd.textContent='';});}
-  const nx=mapRows[i+1];q.rd.textContent=R>1&&rd?(rd<R?'סיבוב '+rd+' מתוך '+R:'סיבוב אחרון'+(nx?', ואז '+nx.x.nm:'')):nx?'ואז '+nx.x.nm:'';
+  const nx=mapRows[i+1];q.rd.textContent=rd>R?'עוד קצת'+(nx?', ואז '+nx.x.nm:''):R>1&&rd?(rd<R?'סיבוב '+rd+' מתוך '+R:'סיבוב אחרון'+(nx?', ואז '+nx.x.nm:'')):nx?'ואז '+nx.x.nm:'';
   if(performance.now()-mapTouch<5000&&!player.paused)return;
   /* the part being played sits at the top, so the next ones are always in sight; in a long part the playing line is kept in view */
   const y=e=>e.getBoundingClientRect().top-stMap.getBoundingClientRect().top+stMap.scrollTop;let to=y(q.el)-6;
@@ -1678,7 +1710,7 @@ function renderSongs(){
 $('#saveForm').addEventListener('submit',e=>{
   e.preventDefault();if(!segs.length)return;
   const name=songName.value.trim()||curName||'שיר בלי שם';
-  const rec={name,sv:7,date:new Date().toISOString().slice(0,10),dur:curDur,tempo:lastTempo,key:lastSong,keyline:keyline.innerHTML,pats:filePats.innerHTML,
+  const rec={name,sv:8,an:songChroma?8:0,date:new Date().toISOString().slice(0,10),dur:curDur,tempo:lastTempo,key:lastSong,keyline:keyline.innerHTML,pats:filePats.innerHTML,
     sections,segs:segs.map(g=>[g.c,+g.t.toFixed(2),+g.end.toFixed(2)]),
     bass:bassData?bassData.map(n=>[+n.t.toFixed(3),+n.end.toFixed(3),n.m,n.w||0]):null};
   const at=songs.findIndex(x=>x.name===name);
@@ -1697,7 +1729,7 @@ function loadSong(x){
   fileLabel.textContent='בחר קובץ שיר';fileChord.textContent='—';fileChord.classList.add('dim');
   curName=x.name;curDur=x.dur||0;enableSave();
   bassData=Array.isArray(x.bass)?x.bass.map(a=>({t:a[0],end:a[1],m:a[2],w:a[3]||0})):null;
-  if(x.sv!==7&&refineStructure(null)&&lastSong)lastSong.pat=lastPat; // songs saved before the bar-based structure
+  if(x.sv!==8&&!(x.sections||[]).some(z=>z.fixed)&&refineStructure(null)&&lastSong)lastSong.pat=lastPat; // songs saved before the bar-based structure
   buildTabs();
   say(fileMsg,'נטען מהשירים שלי: '+x.name+'. כדי לשמוע אותו, בוחרים שוב את הקובץ.');
   singAdvice();
@@ -1800,13 +1832,14 @@ async function fromPlayer(){
   if(!x||!x.blob){say(fileMsg,'השיר לא הגיע מהנגן. חוזרים לנגן ולוחצים שוב על "אקורדים".',true);return;}
   $('#hFile').scrollIntoView({block:'start'});
   const had=songs.find(g=>g.name===x.name);
-  if(had){ // כבר נותח ונשמר, עם התיקונים: לא מנתחים שוב, רק מחברים את השמע
-    loadSong(had);objUrl=URL.createObjectURL(x.blob);player.src=objUrl;player.classList.add('on');fileLabel.textContent=x.name;tabPlayState();
-    say(fileMsg,'נטען מהשירים שלי, עם השמע מהנגן.');
-  }else{
+  const attach=()=>{loadSong(had);objUrl=URL.createObjectURL(x.blob);player.src=objUrl;player.classList.add('on');fileLabel.textContent=x.name;tabPlayState();
+    say(fileMsg,'נטען מהשירים שלי, עם השמע מהנגן.');};
+  /* saved with this version's analysis, or corrected by hand: only connect the sound. Saved by an older version: analyse once more */
+  if(had&&(had.an===8||(had.sections||[]).some(z=>z.fixed)))attach();
+  else{
     await analyseFile(new File([x.blob],x.name+'.mp3',{type:x.blob.type}));
-    if(!segs.length)return;
-    saveBtn.click();
+    if(!segs.length){if(had)attach();return;}
+    songName.value=x.name;saveBtn.click();
   }
   if(x.at>1)player.addEventListener('loadedmetadata',()=>{if(x.at<player.duration-5)player.currentTime=x.at;},{once:true});
   if(stList.length&&!stBtns[0].disabled){location.hash='play';stageShow();}
