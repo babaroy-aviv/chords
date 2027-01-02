@@ -178,7 +178,7 @@ overflow-y:auto;background:var(--sbg,#17110d);color:var(--sink,#fff);--ink:var(-
 .mh .tm{font:800 24px/1.1 Heebo,sans-serif;direction:ltr;color:#f2c46a}
 .mg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;direction:ltr;margin-top:3px}
 .mg span{display:grid;place-items:center;min-height:42px;border-radius:6px;background:#33261b;font:700 24px/1 Heebo,sans-serif;white-space:nowrap}
-.mg .m{font-size:19px}.mg .s{font-size:15px;line-height:1.25;white-space:normal;text-align:center}.mg .now{background:#ff8a1f;color:#17110d}.mg .tl0{grid-column:1/-1;min-height:0;background:none;font-size:14px;font-weight:500;color:#d9c9b6;justify-items:start}
+.mg .m{font-size:19px}.mg .s{font-size:15px;line-height:1.25;white-space:normal;text-align:center}.mg .now{background:#ff8a1f;color:#17110d}.full.maps.wait #tabMsg{display:block;text-align:center}.mg .tl0{direction:rtl;justify-self:start;grid-column:1/-1;min-height:0;background:none;font-size:14px;font-weight:500;color:#d9c9b6;justify-items:start}
 @media(prefers-reduced-motion:reduce){.meter i{transition:none}}
 </style>
 </head>
@@ -229,13 +229,13 @@ overflow-y:auto;background:var(--sbg,#17110d);color:var(--sink,#fff);--ink:var(-
 
     <div class="panel" aria-labelledby="hTabs">
       <h2 id="hTabs">טאבים</h2>
-      <p class="lead">אחרי שניתחת שיר: בס מקבל טאב של התווים, וגיטרה מקבלת את צורות האקורדים. הצוואר מראה מה מנגנים עכשיו ומה בא אחר כך, והטאב רץ יחד עם הנגן.</p>
+      <p class="lead">אחרי שניתחת שיר: בס מקבל טאב של התווים, גיטרה מקבלת את צורות האקורדים, ומלודיה היא המנגינה של השיר על צוואר הגיטרה. הצוואר מראה מה מנגנים עכשיו ומה בא אחר כך, והטאב רץ יחד עם הנגן.</p>
       <button class="btn main stagebtn" type="button" disabled>פתח מסך נגינה</button>
       <div class="sttop"><button class="btn" id="stClose" type="button">חזרה</button>
       <div class="insts" role="radiogroup" aria-label="כלי">
-        <button class="btn ins" type="button" role="radio" aria-checked="false" data-i="bass4">בס 4</button>
-        <button class="btn ins" type="button" role="radio" aria-checked="false" data-i="bass5">בס 5</button>
+        <button class="btn ins" type="button" role="radio" aria-checked="false" data-i="bass4">בס</button>
         <button class="btn ins" type="button" role="radio" aria-checked="false" data-i="guitar">גיטרה</button>
+        <button class="btn ins" type="button" role="radio" aria-checked="false" data-i="melody">מלודיה</button>
       </div></div>
       <div class="sthead"><div class="stnow"><span>עכשיו</span><b id="stNow">—</b><span id="stTones"></span></div>
         <div class="stnx"><span>הבא</span><b id="stNext">—</b><strong id="stLeft"></strong></div></div>
@@ -247,7 +247,7 @@ overflow-y:auto;background:var(--sbg,#17110d);color:var(--sink,#fff);--ink:var(-
       <button class="btn main" id="tabPlay" type="button" aria-pressed="false" disabled>נגן</button>
       <div class="tabs" id="tabRows"></div>
       <p class="msg" id="tabMsg" role="status"></p>
-      <p class="hint">הטאב משוער. הבס מזוהה מתוך השיר כולו, ולפעמים התוף הגדול או גיטרה נמוכה נכנסים אליו. האצבוע נבחר כך שהיד זזה כמה שפחות, אז כדאי לבדוק מול האוזן. לחיצה על תיבה קופצת אליה בנגן.</p>
+      <p class="hint">הטאב משוער. הבס מזוהה מתוך השיר כולו, ולפעמים התוף הגדול או גיטרה נמוכה נכנסים אליו. המלודיה היא הקו הבולט בשיר: בדרך כלל השירה, ובקטעים בלי שירה הכלי המוביל. האצבוע נבחר כך שהיד זזה כמה שפחות, אז כדאי לבדוק מול האוזן. לחיצה על תיבה קופצת אליה בנגן.</p>
     </div>
     <div class="ledge"></div>
 
@@ -681,7 +681,7 @@ async function analyseFile(f){
   if(!f||busy)return;
   busy=true;if(stream)stopMic(true);
   fileLabel.textContent=f.name.length>40?f.name.slice(0,38)+'…':f.name;
-  segs=[];segEls=[];tl.innerHTML='';keyline.textContent='';filePats.innerHTML='';renderSecs([]);lastSong=null;lastTempo=null;bassData=null;tabEv=[];buildTabs();fileChord.textContent='—';fileChord.classList.add('dim');
+  segs=[];segEls=[];tl.innerHTML='';keyline.textContent='';filePats.innerHTML='';renderSecs([]);lastSong=null;lastTempo=null;bassData=null;melData=null;tabEv=[];buildTabs();fileChord.textContent='—';fileChord.classList.add('dim');
   prog.classList.add('on');progFill.style.width='3%';
   say(fileMsg,'קורא את הקובץ…');
   try{
@@ -1268,8 +1268,8 @@ function patHtml(label,p){return '<div class="pat"><span class="lbl">'+label+'</
 
 /* ---------- tabs: one neck engine for bass notes and guitar chord shapes ---------- */
 const TUN={
-  bass4:{name:'בס 4',open:[28,33,38,43],lab:['E','A','D','G'],maxF:15},
-  bass5:{name:'בס 5',open:[23,28,33,38,43],lab:['B','E','A','D','G'],maxF:15},
+  bass4:{name:'בס',open:[28,33,38,43],lab:['E','A','D','G'],maxF:15},
+  melody:{name:'מלודיה',open:[40,45,50,55,59,64],lab:['E','A','D','G','B','e'],maxF:15},
   guitar:{name:'גיטרה',open:[40,45,50,55,59,64],lab:['E','A','D','G','B','e'],maxF:15}
 };
 const tabBox=$('#tabRows'),tabNow=$('#tabNow'),tabNext=$('#tabNext'),tabNeck=$('#tabNeck'),tabMsg=$('#tabMsg');
@@ -1352,6 +1352,79 @@ async function bassTrack(x,SR,chordSegs){
   });
   return out;
 }
+
+/* lead melody: harmonic sums over the spectrum of both channels alike (a solo is often on one side),
+   then the smoothest strong line through time, then notes */
+async function melodyTrack(Lc,Rc,SR,step){
+  const N=2048,W=1400,H=256,frames=Math.max(0,Math.floor((Lc.length-W)/H)),win=new Float32Array(W);for(let i=0;i<W;i++)win[i]=0.5-0.5*Math.cos(2*Math.PI*i/(W-1));
+  const M0=48,P=5,NB=35*P,hb=SR/N,kmax=Math.min(N/2-2,Math.floor(4200/hb)),kmin=Math.ceil(125/hb);
+  const re=new Float32Array(N),im=new Float32Array(N),mag=new Float32Array(N/2);
+  const S=new Array(frames),amp=new Float32Array(frames),tot=new Float32Array(frames);
+  const harm=[];for(let h=1;h<=12;h++)harm.push([12*Math.log2(h)*P,Math.pow(0.87,h-1)]);
+  for(let f=0;f<frames;f++){
+    const o=f*H;re.fill(0);im.fill(0);for(let i=0;i<W;i++){re[i]=Lc[o+i]*win[i];im[i]=Rc[o+i]*win[i];}
+    fft(re,im);
+    for(let k=1;k<=kmax+1;k++){const a=re[k],b=im[k],c=re[N-k],d=im[N-k];
+      const lr=(a+c)/2,li=(b-d)/2,rr=(b+d)/2,ri=(c-a)/2,pl=lr*lr+li*li,pr=rr*rr+ri*ri,e=pl+pr;
+      const fr=k*hb;mag[k]=Math.sqrt(e)*fr/(fr+40);}
+    const s=new Float32Array(NB);let mx=0;for(let k=kmin;k<=kmax;k++)if(mag[k]>mx)mx=mag[k];
+    if(mx>1e-4)for(let k=kmin;k<=kmax;k++){const b=mag[k];if(b<mx*0.02||b<=mag[k-1]||b<mag[k+1])continue;
+      const a=mag[k-1],c=mag[k+1],d=a-2*b+c,x=k+(d?0.5*(a-c)/d:0),v=Math.pow(b,0.7),pb=(69+12*Math.log2(x*hb/440)-M0)*P;
+      for(const[sh,w]of harm){const q=pb-sh;if(q<-2)break;const i0=Math.round(q);for(let i=i0-2;i<=i0+2;i++)if(i>=0&&i<NB){const z=Math.cos((i-q)*Math.PI/6);if(z>0)s[i]+=w*v*z*z;}}}
+    S[f]=s;if(step&&f%200===0)await step(f/frames);
+  }
+  /* what is held for long is backing: take away part of each pitch's slow average */
+  const R=Math.round(1.6*SR/H),run=new Float32Array(NB);let cnt=0;const D=new Array(frames);
+  for(let f=0;f<Math.min(R,frames);f++){for(let i=0;i<NB;i++)run[i]+=S[f][i];cnt++;}
+  for(let f=0;f<frames;f++){const d=D[f]=new Float32Array(NB);for(let i=0;i<NB;i++)d[i]=Math.max(0,S[f][i]-0.7*run[i]/cnt);
+    if(f+R<frames){for(let i=0;i<NB;i++)run[i]+=S[f+R][i];cnt++;}if(f-R>=0){for(let i=0;i<NB;i++)run[i]-=S[f-R][i];cnt--;}}
+  const pk=D.map(d=>Math.max(...d)),srt=Float32Array.from(pk).sort(),ref=srt[Math.floor(frames*0.8)]||1;
+  /* Viterbi, moves cost by distance (two passes give the cheapest move in linear time); last state is silence */
+  const JC=0.028,TOP=0.9,SIL=0.36,SW=0.55;let cur=new Float32Array(NB+1);const back=[];
+  for(let f=0;f<frames;f++){const nx=new Float32Array(NB+1),b=new Int16Array(NB+1),v=cur.slice(0,NB),from=new Int16Array(NB);for(let i=0;i<NB;i++)from[i]=i;
+    let bi=0;for(let i=1;i<NB;i++){if(cur[i]>cur[bi])bi=i;if(v[i-1]-JC>v[i]){v[i]=v[i-1]-JC;from[i]=from[i-1];}}
+    for(let i=NB-2;i>=0;i--)if(v[i+1]-JC>v[i]){v[i]=v[i+1]-JC;from[i]=from[i+1];}
+    for(let i=0;i<NB;i++){if(cur[bi]-TOP>v[i]){v[i]=cur[bi]-TOP;from[i]=bi;}if(cur[NB]-SW>v[i]){v[i]=cur[NB]-SW;from[i]=NB;}
+      const m=i/P+M0;nx[i]=v[i]+Math.min(1.3,D[f][i]/ref)-(m<53?0.05*(53-m):m>77?0.05*(m-77):0);b[i]=from[i];}
+    if(cur[bi]-SW>cur[NB]){nx[NB]=cur[bi]-SW+SIL;b[NB]=bi;}else{nx[NB]=cur[NB]+SIL;b[NB]=NB;}
+    back.push(b);cur=nx;}
+  let s=0;for(let i=1;i<=NB;i++)if(cur[i]>cur[s])s=i;const pit=new Float32Array(frames).fill(-1);
+  for(let f=frames-1;f>=0;f--){if(s<NB)pit[f]=s/P+M0;s=back[f][s];}
+  /* notes: hold a note until the line has clearly moved to another one */
+  const dt=H/SR,off=W/2/SR,med=f=>{const a=[];for(let k=f-2;k<=f+2;k++)if(pit[k]>=0)a.push(pit[k]);a.sort((x,y)=>x-y);return a[a.length>>1];};
+  let notes=[],n=null;
+  for(let f=0;f<frames;f++){if(pit[f]<0){n=null;continue;}const p=med(f);
+    if(n&&Math.abs(p-n.m)<0.65){n.e=f+1;n.out=0;continue;}
+    const m=Math.round(p);if(n&&++n.out<2)continue;
+    n={m,s:n?n.e:f,e:f+1,out:0};notes.push(n);}
+  notes.forEach(z=>{let a=0;for(let f=z.s;f<z.e;f++){const i=Math.round((z.m-M0)*P);a+=D[f][Math.min(NB-1,Math.max(0,i))];}z.w=a/(z.e-z.s)/ref;});
+  const min=Math.round(0.1/dt);
+  for(let i=0;i<notes.length;i++){const z=notes[i];if(z.e-z.s>=min)continue;const a=notes[i-1],c=notes[i+1];
+    if(a&&!a.dead&&z.s-a.e<2&&Math.abs(a.m-z.m)<=2)a.e=z.e;else if(c&&c.s-z.e<2&&Math.abs(c.m-z.m)<=2)c.s=z.s;z.dead=1;}
+  const o=[];notes.filter(z=>!z.dead).forEach(z=>{const l=o[o.length-1];if(l&&l.m===z.m&&z.s-l.e<3)l.e=z.e;else o.push(z);});
+  /* one note an octave away from everything around it is almost always the wrong octave */
+  const was=o.map(z=>z.m);o.forEach((z,i)=>{const a=was.slice(Math.max(0,i-4),i).concat(was.slice(i+1,i+5)).sort((x,y)=>x-y);if(a.length<5)return;const c=a[a.length>>1];if(Math.abs(z.m-c)>8){const q=z.m+(z.m>c?-12:12);if(Math.abs(q-c)<=4)z.m=q;}});
+  return {notes:o.filter(z=>z.w>0.2).map(z=>({t:z.s*dt+off,end:z.e*dt+off,m:z.m,w:+z.w.toFixed(2)})),pit,dt,off};
+}
+/* the melody is worked out only when it is asked for, and then kept with the song */
+let melData=null,melFor='';
+async function needMelody(){
+  const u=player.src;if(tabInst!=='melody'||melData||!u||!segs.length||melFor===u)return;
+  if(busy){setTimeout(needMelody,300);return;}
+  melFor=u;const still=()=>player.src===u;
+  try{
+    say(tabMsg,'מחפש את המלודיה…');
+    const audio=await getAC().decodeAudioData(await(await fetch(u)).arrayBuffer());if(!still())return;
+    const SR=11025,off=new OfflineAudioContext(2,Math.ceil(audio.duration*SR),SR),src=off.createBufferSource();src.buffer=audio;src.connect(off.destination);src.start();
+    const b=await off.startRendering();
+    const got=(await melodyTrack(b.getChannelData(0),b.getChannelData(1),SR,async q=>{if(still()&&tabInst==='melody')say(tabMsg,'מחפש את המלודיה… '+Math.round(95*q)+'%');await tick();})).notes;
+    if(!still())return;
+    melData=got;const x=songs.find(g=>g.name===curName);if(x&&x.segs.length===segs.length){x.mel2=melPack();storeSongs();}
+    if(tabInst==='melody')buildTabs();
+  }catch(e){if(still()&&tabInst==='melody')say(tabMsg,'לא הצלחתי למצוא את המלודיה בשיר הזה.',true);}
+  finally{if(melFor===u)melFor='';}
+}
+const melPack=()=>melData?melData.map(n=>[+n.t.toFixed(2),+n.end.toFixed(2),n.m,n.w]):null;
 
 /* bar grid: beat phase from note starts, downbeat from chord changes */
 function circ(times,period){let a=0,b=0;times.forEach(t=>{const w=2*Math.PI*t/period;a+=Math.cos(w);b+=Math.sin(w);});
@@ -1457,17 +1530,18 @@ function tabEvents(){
       ev.push({t:g.t+0.19,end:g.end,name:nm,pos:sh.map((f,s)=>({s,f})).filter(p=>p.f>=-1)});});
     return ev;
   }
-  if(!bassData)return null;
-  return fingerBass(bassData,tabInst).map(n=>({t:n.t,end:n.end,name:noteName(n.m),pos:[n.pos]}));
+  const nts=tabInst==='melody'?melData:bassData;if(!nts)return null;
+  return fingerBass(nts,tabInst).map(n=>({t:n.t,end:n.end,name:noteName(n.m),pos:[n.pos]}));
 }
 function buildTabs(){
   document.querySelectorAll('.exp').forEach(b=>b.disabled=!segs.length);
   if(typeof stageBuild==='function'&&stReady)stageBuild();
   tabCur=-2;tabPhRow=-1;tabEvEls=[];tabRowEls=[];
   if(!segs.length){tabBox.innerHTML='';tabNeck.innerHTML='';tabNow.textContent='—';tabNext.textContent='';say(tabMsg,'קודם מנתחים שיר מקובץ או מהאזנה, והטאב מופיע כאן.');return;}
-  const ev=tabEvents();
+  const ev=tabEvents();tabPanel.classList.toggle('wait',!ev);
+  if(!ev&&tabInst==='melody'){tabEv=[];tabBox.innerHTML='';drawNeck(null,null);if(player.src){if(melFor!==player.src)say(tabMsg,'מחפש את המלודיה…');needMelody();}else say(tabMsg,'המלודיה נמצאת מתוך השמע. פותחים את השיר מהנגן, או בוחרים שוב את הקובץ.',true);return;}
   if(!ev){tabBox.innerHTML='';drawNeck(null,null);say(tabMsg,'טאב בס נבנה מהשמע עצמו, ולכן צריך לבחור שוב את קובץ השיר. צורות האקורדים לגיטרה זמינות גם בלי זה.',true);return;}
-  if(!ev.length){tabBox.innerHTML='';drawNeck(null,null);say(tabMsg,tabInst==='guitar'?'לא נמצאו אקורדים לבנות מהם צורות.':'לא שמעתי בס ברור בשיר הזה.',true);return;}
+  if(!ev.length){tabBox.innerHTML='';drawNeck(null,null);say(tabMsg,tabInst==='guitar'?'לא נמצאו אקורדים לבנות מהם צורות.':tabInst==='melody'?'לא שמעתי מלודיה ברורה בשיר הזה.':'לא שמעתי בס ברור בשיר הזה.',true);return;}
   const dur=Math.max(curDur||0,ev[ev.length-1].end);
   const fc=segs.find(g=>g.c>=0),first=bassData&&bassData.length?bassData[0].t:(fc?fc.t+0.19:0);
   const G=tabGrid=makeGrid(dur,first),step=tabInst==='guitar'?G.beat:G.beat/4,per=G.bar/step;
@@ -1475,17 +1549,20 @@ function buildTabs(){
   const slots=new Map();
   ev.forEach(e=>{const sl=Math.max(0,Math.round(G.B(e.t)*per));const o=slots.get(sl);if(!o||e.end-e.t>o.end-o.t)slots.set(sl,{...e,sl});});
   tabEv=[...slots.values()].sort((a,b)=>a.sl-b.sl);
-  const T=TUN[tabInst],n=T.open.length,top=tabInst==='guitar'?40:18,gap=13,H=top+(n-1)*gap+10;
+  const T=TUN[tabInst],n=T.open.length,top=tabInst==='bass4'?18:40,gap=13,H=top+(n-1)*gap+10;
   const L=16,BW=162,perRow=2,W=L+BW*perRow+2,rows=Math.ceil(G.bars/perRow);
   const yOf=s=>top+(n-1-s)*gap;
   const secStart=b=>{const t0=G.T(b),t1=G.T(b+1);const x=sections.find(z=>(z.t>=t0-0.2||b===0)&&z.t<t1-0.2);return x?x.nm:'';};
-  let html='',ei=0;
+  let html='',ei=0,ci=0;
+  const over=[];if(tabInst==='melody'){const at=new Map();segs.forEach(g=>{if(g.c<0)return;const nm=TEMPL[g.c].name,l=over[over.length-1],sl=Math.max(0,Math.round(G.B(g.t+0.19)*4));if(l&&l.nm===nm)return;if(l&&l.sl===sl)l.nm=nm;else over.push({sl,nm});});}
   for(let r=0;r<rows;r++){
     let s='<svg class="trow" data-r="'+r+'" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="תיבות '+(r*perRow+1)+' עד '+Math.min(G.bars,(r+1)*perRow)+'">';
     for(let i=0;i<n;i++)s+='<text class="sl" x="2" y="'+(yOf(i)+3.5)+'">'+T.lab[i]+'</text><line class="st" x1="'+L+'" x2="'+(W-2)+'" y1="'+yOf(i)+'" y2="'+yOf(i)+'"/>';
     for(let k=0;k<=perRow;k++){const b=r*perRow+k,x=L+k*BW;if(b>G.bars)break;s+='<line class="bl" x1="'+x+'" x2="'+x+'" y1="'+yOf(n-1)+'" y2="'+yOf(0)+'"/>';
       if(k<perRow&&b<G.bars){s+='<rect class="hit" data-b="'+b+'" x="'+x+'" y="0" width="'+BW+'" height="'+H+'"/><text class="bn" x="'+(x+2)+'" y="8">'+(b+1)+'</text>';
         const sn=secStart(b);if(sn)s+='<text class="sn" x="'+(x+BW-3)+'" y="8">'+sn+'</text>';}}
+    for(;ci<over.length&&Math.floor(over[ci].sl/4)<(r+1)*perRow;ci++){const px=q=>L+(Math.floor(q.sl/4)-r*perRow)*BW+6+(q.sl%4)/4*(BW-10),c=over[ci],z=over[ci+1],x=px(c),room=(z&&Math.floor(z.sl/4)<(r+1)*perRow?px(z):W+2)-x-4;
+      s+='<text class="cn" x="'+(x-5)+'" y="'+(top-9)+'" font-size="'+Math.min(21,room/(c.nm.length*0.62)).toFixed(1)+'">'+c.nm+'</text>';}
     while(ei<tabEv.length&&Math.floor(tabEv[ei].sl/per)<(r+1)*perRow){
       const e=tabEv[ei],b=Math.floor(e.sl/per),x=L+(b-r*perRow)*BW+6+(e.sl%per)/per*(BW-10);
       s+='<g class="ev" data-e="'+ei+'">';
@@ -1501,7 +1578,7 @@ function buildTabs(){
   tabRowEls=[...tabBox.querySelectorAll('.trow')].map(el=>({el,ph:el.querySelector('.ph')}));
   tabEvEls=[...tabBox.querySelectorAll('.ev')];
   tabGrid.L=L;tabGrid.BW=BW;tabGrid.perRow=perRow;
-  say(tabMsg,(tabInst==='guitar'?'צורות אקורדים, ':'טאב בס משוער, ')+tabEv.length+(tabInst==='guitar'?' החלפות':' תווים')+' ב-'+G.bars+' תיבות'+(G.real?'':'. לא נמצא קצב, אז התיבות לפי זמן בלבד')+'.');
+  say(tabMsg,(tabInst==='guitar'?'צורות אקורדים, ':tabInst==='melody'?'מלודיה משוערת, ':'טאב בס משוער, ')+tabEv.length+(tabInst==='guitar'?' החלפות':' תווים')+' ב-'+G.bars+' תיבות'+(G.real?'':'. לא נמצא קצב, אז התיבות לפי זמן בלבד')+'.');
   tabFollow(player.src?player.currentTime:0,true);
 }
 /* the neck: current positions filled, next ones outlined */
@@ -1551,6 +1628,7 @@ function tabsInView(){const r=tabPanel.getBoundingClientRect();return r.top<inne
 function tabPlayState(){tabPlay.disabled=!player.src;const on=!player.paused;tabPlay.textContent=on?'עצור':'נגן';tabPlay.setAttribute('aria-pressed',on);}
 tabPlay.addEventListener('click',()=>{if(!player.src)return;if(player.paused)player.play().catch(()=>{});else player.pause();});
 ['play','pause','emptied','loadedmetadata'].forEach(ev=>player.addEventListener(ev,tabPlayState));
+player.addEventListener('loadedmetadata',()=>{if(tabInst==='melody'&&!melData)buildTabs();});
 function setInst(v){tabInst=v;try{localStorage.setItem('chords.tabs',v);}catch(e){}
   document.querySelectorAll('.ins').forEach(b=>{const on=b.dataset.i===v;b.classList.toggle('on',on);b.setAttribute('aria-checked',on);});buildTabs();}
 document.querySelectorAll('.ins').forEach(b=>b.addEventListener('click',()=>setInst(b.dataset.i)));
@@ -1712,7 +1790,7 @@ $('#saveForm').addEventListener('submit',e=>{
   const name=songName.value.trim()||curName||'שיר בלי שם';
   const rec={name,sv:8,an:songChroma?8:0,date:new Date().toISOString().slice(0,10),dur:curDur,tempo:lastTempo,key:lastSong,keyline:keyline.innerHTML,pats:filePats.innerHTML,
     sections,segs:segs.map(g=>[g.c,+g.t.toFixed(2),+g.end.toFixed(2)]),
-    bass:bassData?bassData.map(n=>[+n.t.toFixed(3),+n.end.toFixed(3),n.m,n.w||0]):null};
+    bass:bassData?bassData.map(n=>[+n.t.toFixed(3),+n.end.toFixed(3),n.m,n.w||0]):null,mel2:melPack()};
   const at=songs.findIndex(x=>x.name===name);
   if(at>=0)songs[at]=rec;else songs.unshift(rec);
   if(storeSongs()){renderSongs();say(libMsg,(at>=0?'עודכן: ':'נשמר: ')+name);}
@@ -1729,6 +1807,7 @@ function loadSong(x){
   fileLabel.textContent='בחר קובץ שיר';fileChord.textContent='—';fileChord.classList.add('dim');
   curName=x.name;curDur=x.dur||0;enableSave();
   bassData=Array.isArray(x.bass)?x.bass.map(a=>({t:a[0],end:a[1],m:a[2],w:a[3]||0})):null;
+  melData=Array.isArray(x.mel2)?x.mel2.map(a=>({t:a[0],end:a[1],m:a[2],w:a[3]||0})):null;
   if(x.sv!==8&&!(x.sections||[]).some(z=>z.fixed)&&refineStructure(null)&&lastSong)lastSong.pat=lastPat; // songs saved before the bar-based structure
   buildTabs();
   say(fileMsg,'נטען מהשירים שלי: '+x.name+'. כדי לשמוע אותו, בוחרים שוב את הקובץ.');
